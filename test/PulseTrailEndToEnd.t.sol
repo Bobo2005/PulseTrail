@@ -226,5 +226,103 @@ contract PulseTrailEndToEndTest is Test {
         assertEq(rPos.remainingBalance, 0);
         assertEq(rPos.currentStage, 4);
     }
+
+    function test_EndToEnd_CustomPair_AutoSubscriptionAndExit() public {
+        // Deploy a brand-new arbitrary Uniswap V2 pair that was NOT passed to PulseTrailReactive constructor
+        MockERC20 customToken = new MockERC20("Custom Base Token", "CUSTOM", 18);
+        MockUniswapV2Pair customPair = new MockUniswapV2Pair(
+            address(customToken),
+            address(usdcToken),
+            1_000_000 ether,
+            1_000_000 ether
+        );
+        router.setPair(address(customPair));
+
+        customToken.mint(trader, 10_000 ether);
+        vm.startPrank(trader);
+        customToken.approve(address(callback), 10_000 ether);
+
+        vm.recordLogs();
+        uint256 posId = callback.createPosition(
+            IPulseTrailCallback.CreatePositionParams({
+                tokenIn: address(customToken),
+                tokenOut: address(usdcToken),
+                pair: address(customPair),
+                amountIn: 10_000 ether,
+                activationProfitBps: 2000,
+                hardFloorPrice: 0,
+                baseTrailBps: [uint16(1000), uint16(1000), uint16(1000)],
+                exitPortionBps: [uint16(4000), uint16(3000), uint16(3000)],
+                volatilityMultiplierBps: 0,
+                maxWideningBps: 0,
+                maxSlippageBps: 300
+            })
+        );
+        vm.stopPrank();
+
+        Vm.Log[] memory regLogs = vm.getRecordedLogs();
+        bytes32 regTopic = keccak256(
+            "PositionRegistered(uint256,address,address,address,address,bool,uint256,uint256,uint256,uint256,uint16[3],uint16[3],uint16,uint16,uint16)"
+        );
+
+        bool sawAutoSubscribeCallback = false;
+        bytes32 callbackSig = keccak256("Callback(uint256,address,uint64,bytes)");
+
+        for (uint256 i = 0; i < regLogs.length; i++) {
+            if (regLogs[i].topics[0] == regTopic) {
+                vm.recordLogs();
+                reactive.react(
+                    LogRecord({
+                        chain_id: BASE_CHAIN_ID,
+                        _contract: address(callback),
+                        topic_0: uint256(regLogs[i].topics[0]),
+                        topic_1: uint256(regLogs[i].topics[1]),
+                        topic_2: uint256(regLogs[i].topics[2]),
+                        topic_3: uint256(regLogs[i].topics[3]),
+                        data: regLogs[i].data,
+                        block_number: block.number,
+                        op_code: 0,
+                        block_hash: uint256(blockhash(block.number)),
+                        tx_hash: 0,
+                        log_index: i
+                    })
+                );
+                Vm.Log[] memory reactiveLogs = vm.getRecordedLogs();
+                for (uint256 j = 0; j < reactiveLogs.length; j++) {
+                    if (reactiveLogs[j].topics[0] == callbackSig && uint256(reactiveLogs[j].topics[1]) == 1597) {
+                        (, bytes memory payload) = abi.decode(reactiveLogs[j].data, (uint64, bytes));
+                        assertEq(
+                            payload,
+                            abi.encodeWithSignature("subscribeToPairCallback(address,address)", address(0), address(customPair))
+                        );
+                        sawAutoSubscribeCallback = true;
+                    }
+                }
+            }
+        }
+        assertTrue(sawAutoSubscribeCallback, "Custom pair registration must emit 1597 auto-subscribe callback");
+
+        // Verify Sync events for the new customPair immediately hydrate and trigger Stage 1 exit
+        customPair.setReserves(1_000_000 ether, 2_000_000 ether);
+        LogRecord memory rallySync = LogRecord({
+            chain_id: BASE_CHAIN_ID,
+            _contract: address(customPair),
+            topic_0: reactive.UNISWAP_V2_SYNC_TOPIC_0(),
+            topic_1: 0,
+            topic_2: 0,
+            topic_3: 0,
+            data: abi.encode(uint112(1_000_000 ether), uint112(2_000_000 ether)),
+            block_number: block.number + 1,
+            op_code: 0,
+            block_hash: 0,
+            tx_hash: 0,
+            log_index: 0
+        });
+        reactive.react(rallySync);
+
+        IPulseTrailReactive.ReactivePosition memory rPos = reactive.getReactivePosition(posId);
+        assertEq(rPos.currentStage, 1);
+        assertEq(rPos.highWaterMark, 2.00e18);
+    }
 }
 

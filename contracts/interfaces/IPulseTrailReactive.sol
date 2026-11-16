@@ -103,4 +103,12 @@ interface IPulseTrailReactive {
         uint256 indexed chainId,
         address indexed pair
     );
+
+    /**
+     * @notice Emitted inside the ReactVM (`vm`) when a new pair triggers an automatic `subscribeToPairCallback` request.
+     */
+    event PairAutoSubscriptionRequested(
+        uint256 indexed reactiveChainId,
+        address indexed pair
+    );
 }

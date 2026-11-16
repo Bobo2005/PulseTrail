@@ -30,7 +30,8 @@ const reactiveClient = createPublicClient({
 
 const REACTIVE_ABI = parseAbi([
   'function getReactivePosition(uint256 positionId) external view returns ((uint256 positionId, address owner, address pair, bool isToken0, uint256 entryPrice, uint256 activationPrice, uint256 hardFloorPrice, uint256 highWaterMark, uint256 initialBalance, uint256 remainingBalance, uint16[3] baseTrailBps, uint16[3] exitPortionBps, uint16 volatilityMultiplierBps, uint16 maxWideningBps, uint16 maxSlippageBps, uint8 currentStage, bool active, uint256[8] priceBuffer, uint8 bufferIndex, uint8 bufferCount, uint256 currentVolatilityBps))',
-  'function getEffectiveTrailAndStopPrice(uint256 positionId) external view returns (uint16 effectiveTrailBps, uint256 stopPrice)'
+  'function getEffectiveTrailAndStopPrice(uint256 positionId) external view returns (uint16 effectiveTrailBps, uint256 stopPrice)',
+  'function subscribedPairs(address pair) external view returns (bool)'
 ]);
 
 const SYNC_EVENT = parseAbiItem('event Sync(uint112 reserve0, uint112 reserve1)');
@@ -148,6 +149,18 @@ export default function PositionDetailInspector({id, go}) {
         // ReactVM state may only live inside private ReactVM context depending on node RPC
       }
 
+      let isPairSubscribed = null;
+      try {
+        isPairSubscribed = await reactiveClient.readContract({
+          address: ADDR.brain,
+          abi: REACTIVE_ABI,
+          functionName: 'subscribedPairs',
+          args: [p.pair]
+        });
+      } catch {
+        // Ignore if Reactive RPC is unavailable
+      }
+
       // 2. Fetch Base Mainnet logs around recent blocks (safe 10,000 block lookback for public Base RPC)
       let latestBlock = 0n;
       let syncLogs = [];
@@ -181,11 +194,19 @@ export default function PositionDetailInspector({id, go}) {
 
       // Subscription / Registration card
       const regBlock = regLogs[0]?.blockNumber ? `#${regLogs[0].blockNumber.toString()}` : 'Base 8453';
-      items.push({
-        tag: `[Block ${regBlock}]`,
-        tone: 'green',
-        text: `Subscribed to Base Pair ${shortAddr(p.pair)} Sync(r0,r1)`
-      });
+      if (isPairSubscribed === false) {
+        items.push({
+          tag: `[Pending Subscription · ${regBlock}]`,
+          tone: 'amber',
+          text: `Base Pair ${shortAddr(p.pair)} awaiting subscribeToPairCallback(1597) or operator subscribeToPair()`
+        });
+      } else {
+        items.push({
+          tag: `[Block ${regBlock}]`,
+          tone: 'green',
+          text: `Subscribed to Base Pair ${shortAddr(p.pair)} Sync(r0,r1)`
+        });
+      }
 
       // Compute 8-tick rolling volatility & peak tracking from real Sync events
       const spotNow = poolQuery.data?.[2] || p.entryPrice;

@@ -21,8 +21,14 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
     /// @notice Default origin & destination chain ID (Base Mainnet = `8453`).
     uint256 public constant ORIGIN_CHAIN_ID = 8453;
 
+    /// @notice Reactive Mainnet chain ID (`1597`) targeted for automated pair subscription callbacks.
+    uint256 public constant REACTIVE_CHAIN_ID = 1597;
+
     /// @notice Callback gas limit (must be >= 100,000 on Reactive Network; 350,000 covers Uniswap V2 Router swaps).
     uint64 public constant CALLBACK_GAS_LIMIT = 350_000;
+
+    /// @notice Callback gas limit for automated `subscribeToPairCallback` calls on Reactive Mainnet (`1597`).
+    uint64 public constant SUBSCRIBE_CALLBACK_GAS_LIMIT = 150_000;
 
     /// @notice Uniswap V2 `Sync(uint112 reserve0, uint112 reserve1)` topic0 hash.
     uint256 public constant UNISWAP_V2_SYNC_TOPIC_0 =
@@ -77,6 +83,9 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
     /// @notice Tracks whether a Uniswap V2 pair is subscribed on the Reactive Network (`!vm`).
     mapping(address => bool) public subscribedPairs;
 
+    /// @notice Tracks whether a Uniswap V2 pair has already triggered auto-subscription inside the ReactVM (`vm`).
+    mapping(address => bool) internal _vmTrackedPairs;
+
     // -------------------------------------------------------------------------
     // Custom Errors
     // -------------------------------------------------------------------------
@@ -84,6 +93,7 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
     error OnlyOwner();
     error InvalidAddress();
     error InvalidReserves();
+    error InvalidRvmId(address expected, address actual);
 
     modifier onlyOwner() {
         if (msg.sender != owner) {
@@ -137,17 +147,12 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
 
             // Optionally subscribe to an initial Uniswap V2 pair's Sync events
             if (_initialPair != address(0)) {
-                service.subscribe(
-                    originChainId,
-                    _initialPair,
-                    UNISWAP_V2_SYNC_TOPIC_0,
-                    REACTIVE_IGNORE,
-                    REACTIVE_IGNORE,
-                    REACTIVE_IGNORE
-                );
-                subscribedPairs[_initialPair] = true;
-                emit PairSubscribed(originChainId, _initialPair);
+                _subscribePair(_initialPair);
             }
+        }
+
+        if (_initialPair != address(0)) {
+            _vmTrackedPairs[_initialPair] = true;
         }
     }
 
@@ -157,6 +162,29 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
      * @param pair Uniswap V2 pair address on Base Mainnet.
      */
     function subscribeToPair(address pair) external rnkOnly {
+        _subscribePair(pair);
+    }
+
+    /**
+     * @notice Callback entrypoint invoked on Reactive Mainnet (`!vm`) when `_onPositionRegistered`
+     *         inside the ReactVM detects a position created for an unsubscribed Base Uniswap V2 pair.
+     * @param rvm_id ReactVM ID injected by the Reactive Network system service (`0x000...fffFfF`).
+     * @param pair Uniswap V2 pair address on Base Mainnet to subscribe to.
+     */
+    function subscribeToPairCallback(
+        address rvm_id,
+        address pair
+    ) external rnkOnly authorizedSenderOnly {
+        if (rvm_id != address(0) && rvm_id != owner) {
+            revert InvalidRvmId(owner, rvm_id);
+        }
+        _subscribePair(pair);
+    }
+
+    /**
+     * @dev Shared idempotent pair-subscription helper for RNK (`!vm`) context.
+     */
+    function _subscribePair(address pair) internal {
         if (pair == address(0)) {
             revert InvalidAddress();
         }
@@ -290,6 +318,18 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
         _pairPositions[pair].push(positionId);
 
         emit PositionTracked(positionId, pair, entryPrice, activationPrice);
+
+        // Automatically subscribe to Sync(r0,r1) logs for brand-new custom Base pairs
+        if (!_vmTrackedPairs[pair]) {
+            _vmTrackedPairs[pair] = true;
+            emit PairAutoSubscriptionRequested(REACTIVE_CHAIN_ID, pair);
+            emit Callback(
+                REACTIVE_CHAIN_ID,
+                address(this),
+                SUBSCRIBE_CALLBACK_GAS_LIMIT,
+                abi.encodeWithSignature("subscribeToPairCallback(address,address)", address(0), pair)
+            );
+        }
     }
 
     /**

@@ -1,10 +1,13 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useAccount,useConfig,useReadContract,useWriteContract,usePublicClient} from 'wagmi';
 import {waitForTransactionReceipt} from 'wagmi/actions';
-import {parseUnits,formatUnits,getAddress,isAddress} from 'viem';
+import {createPublicClient,http,parseAbi,parseUnits,formatUnits,getAddress,isAddress} from 'viem';
 import {ADDR,BASE_ID,CALLBACK_ABI,ERC20_ABI,PAIR_ABI,PRESETS,PROTECT,TOKENS,LIMITS,WIGGLE,FACTORY_ADDR,FACTORY_ABI,QUOTE_TOKENS} from '../config/contracts.js';
 import {Estimator} from './RatchetChart.jsx';
 import RiskShield from './RiskShield.jsx';
+
+const REACTIVE_SUB_ABI=parseAbi(['function subscribedPairs(address pair) external view returns (bool)']);
+const reactivePublicClient=createPublicClient({transport:http('https://mainnet-rpc.rnk.dev/')});
 
 const bps=f=>Math.round(f*10000);
 function Icon({t}){return t.icon?<img src={t.icon} alt="" width="18" height="18" style={{borderRadius:'50%'}}/>:<s/>}
@@ -36,6 +39,20 @@ export default function StrategyBuilder({cfg,setCfg,go}){
  try{amountIn=parseUnits(cfg.amount||'0',tok.decimals)}catch{}
 
  const [safe,setSafe]=useState(false),[pro,setPro]=useState(false),[st,setSt]=useState('idle'),[err,setErr]=useState('');
+ const [pairSubscribed,setPairSubscribed]=useState(null);
+
+ useEffect(()=>{
+  let cancelled=false;
+  if(!isValidPair){setPairSubscribed(null);return;}
+  setPairSubscribed(null);
+  reactivePublicClient.readContract({
+   address:ADDR.brain,
+   abi:REACTIVE_SUB_ABI,
+   functionName:'subscribedPairs',
+   args:[tok.pair]
+  }).then(v=>{if(!cancelled)setPairSubscribed(Boolean(v));}).catch(()=>{if(!cancelled)setPairSubscribed(null);});
+  return ()=>{cancelled=true;};
+ },[tok?.pair,isValidPair]);
  const set=p=>setCfg({...cfg,...p});
  const pick=k=>set({preset:k,act:PRESETS[k].act,trails:PRESETS[k].trails});
  const frac=p=>bal.data!==undefined?set({amount:formatUnits(bal.data*BigInt(p)/100n,tok.decimals)}):null;
@@ -355,6 +372,13 @@ export default function StrategyBuilder({cfg,setCfg,go}){
      <div className="pill" style={{marginTop:8,background:'rgba(0, 245, 155, 0.15)',borderColor:'var(--grn)',display:'inline-flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
       <span className="dot"/> Protecting: <b>{customToken.name} ({customToken.symbol})</b> · Pool: {customToken.pair.slice(0,6)}…{customToken.pair.slice(-4)}
       {pairSource&&<span className="badge" style={{fontSize:'10px',lineHeight:'18px',padding:'0 6px'}}>{pairSource}</span>}
+     </div>
+    )}
+
+    {isValidPair&&pairSubscribed!==null&&(
+     <div className="pill mono" style={{marginTop:8,fontSize:'11px',display:'inline-flex',alignItems:'center',gap:6,flexWrap:'wrap',borderColor:pairSubscribed?'var(--grn)':'var(--pur)'}}>
+      <span className="dot" style={{background:pairSubscribed?'var(--grn)':'var(--pur)'}}/>
+      {pairSubscribed?'Subscribed on Reactive (1597)':'Auto-subscribes on position creation (Chain 1597)'}
      </div>
     )}
 

@@ -17,6 +17,12 @@ contract DeployReactiveMainnet is Script {
     uint256 public constant DEFAULT_ORIGIN_CHAIN_ID = 8453;
     address public constant REACTIVE_SERVICE_ADDR = 0x0000000000000000000000000000000000fffFfF;
 
+    // Canonical Base Mainnet Uniswap V2 preset pairs (WETH/USDC, BRETT, DEGEN, TOSHI)
+    address public constant PRESET_WETH_USDC_PAIR = 0x88A43bbDF9D098eEC7bCEda4e2494615dfD9bB9C;
+    address public constant PRESET_BRETT_PAIR = 0x9866E533A89f3BfC9E66F4c8567A0499C67885b5;
+    address public constant PRESET_DEGEN_PAIR = 0xC9034c3E7F10f545EB41eFa8c71510B7f88A3B29;
+    address public constant PRESET_TOSHI_PAIR = 0x51E2a2f8f748184d0E621d960f2A4620b72C41a7;
+
     function run() external {
         uint256 deployerPrivateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address deployer = vm.addr(deployerPrivateKey);
@@ -25,6 +31,7 @@ contract DeployReactiveMainnet is Script {
         address callbackAddr = vm.envAddress("PULSE_TRAIL_CALLBACK_ADDR");
         address pairAddr = vm.envOr("UNISWAP_PAIR_ADDR", address(0));
         uint256 reactiveFunding = vm.envOr("REACTIVE_INITIAL_FUNDING", uint256(1 ether));
+        bool subscribePresets = vm.envOr("SUBSCRIBE_PRESET_PAIRS", true);
 
         vm.startBroadcast(deployerPrivateKey);
 
@@ -33,6 +40,13 @@ contract DeployReactiveMainnet is Script {
             callbackAddr,
             pairAddr
         );
+
+        if (subscribePresets) {
+            reactive.subscribeToPair(PRESET_WETH_USDC_PAIR);
+            reactive.subscribeToPair(PRESET_BRETT_PAIR);
+            reactive.subscribeToPair(PRESET_DEGEN_PAIR);
+            reactive.subscribeToPair(PRESET_TOSHI_PAIR);
+        }
 
         reactive.coverDebt();
 

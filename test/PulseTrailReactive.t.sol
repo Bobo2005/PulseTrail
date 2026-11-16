@@ -334,5 +334,96 @@ contract PulseTrailReactiveTest is Test {
         assertGe(uint256(effTrail), 800);
         assertLe(uint256(effTrail), 2300);
     }
+
+    // -------------------------------------------------------------------------
+    // Dynamic Pair Auto-Subscription Tests
+    // -------------------------------------------------------------------------
+
+    function test_AutoSubscribeCallback_EmittedOnceForCustomPair() public {
+        address customPair = address(0xDEAD);
+
+        LogRecord memory log1 = _buildRegisterLog(10, 10_000 ether, 1.00e18, 1.20e18, 0);
+        log1.topic_3 = uint256(uint160(customPair));
+
+        vm.recordLogs();
+        reactive.react(log1);
+        Vm.Log[] memory logs1 = vm.getRecordedLogs();
+
+        bytes32 callbackSig = keccak256("Callback(uint256,address,uint64,bytes)");
+        bytes32 autoSubSig = keccak256("PairAutoSubscriptionRequested(uint256,address)");
+        uint256 callbackCount = 0;
+        uint256 autoSubCount = 0;
+
+        for (uint256 i = 0; i < logs1.length; i++) {
+            if (logs1[i].topics[0] == autoSubSig) {
+                autoSubCount++;
+                assertEq(uint256(logs1[i].topics[1]), 1597);
+                assertEq(address(uint160(uint256(logs1[i].topics[2]))), customPair);
+            } else if (logs1[i].topics[0] == callbackSig) {
+                callbackCount++;
+                assertEq(uint256(logs1[i].topics[1]), 1597);
+                assertEq(address(uint160(uint256(logs1[i].topics[2]))), address(reactive));
+                (uint64 gasLimit, bytes memory payload) = abi.decode(logs1[i].data, (uint64, bytes));
+                assertEq(gasLimit, reactive.SUBSCRIBE_CALLBACK_GAS_LIMIT());
+                assertEq(
+                    payload,
+                    abi.encodeWithSignature("subscribeToPairCallback(address,address)", address(0), customPair)
+                );
+            }
+        }
+        assertEq(autoSubCount, 1, "PairAutoSubscriptionRequested must emit once");
+        assertEq(callbackCount, 1, "Self-callback to subscribeToPairCallback must emit once");
+
+        // Second position on the exact same customPair must NOT emit a duplicate Callback
+        LogRecord memory log2 = _buildRegisterLog(11, 5_000 ether, 1.00e18, 1.20e18, 0);
+        log2.topic_3 = uint256(uint160(customPair));
+
+        vm.recordLogs();
+        reactive.react(log2);
+        Vm.Log[] memory logs2 = vm.getRecordedLogs();
+
+        for (uint256 i = 0; i < logs2.length; i++) {
+            assertTrue(logs2[i].topics[0] != callbackSig, "Duplicate auto-subscribe callback emitted");
+        }
+    }
+
+    function test_SubscribeToPair_RnkMode_IdempotentAndCallbackAuth() public {
+        address serviceAddr = 0x0000000000000000000000000000000000fffFfF;
+        MockReactiveService mockSvc = new MockReactiveService();
+        vm.etch(serviceAddr, address(mockSvc).code);
+
+        PulseTrailReactive rnkReactive = new PulseTrailReactive(BASE_CHAIN_ID, callbackAddr, pairAddr);
+        assertTrue(rnkReactive.subscribedPairs(pairAddr), "Initial pair must be subscribed");
+
+        address customPair1 = address(0xAAA1);
+        address customPair2 = address(0xAAA2);
+
+        // Idempotent direct call on RNK (!vm)
+        rnkReactive.subscribeToPair(customPair1);
+        assertTrue(rnkReactive.subscribedPairs(customPair1));
+        rnkReactive.subscribeToPair(customPair1);
+        assertTrue(rnkReactive.subscribedPairs(customPair1));
+
+        // Unauthorized sender cannot call subscribeToPairCallback
+        vm.prank(address(0xBAD));
+        vm.expectRevert();
+        rnkReactive.subscribeToPairCallback(address(this), customPair2);
+
+        // Wrong RVM ID reverts even from serviceAddr
+        vm.prank(serviceAddr);
+        vm.expectRevert(abi.encodeWithSelector(PulseTrailReactive.InvalidRvmId.selector, address(this), address(0xBAD)));
+        rnkReactive.subscribeToPairCallback(address(0xBAD), customPair2);
+
+        // Valid callback from serviceAddr with owner rvm_id succeeds
+        vm.prank(serviceAddr);
+        rnkReactive.subscribeToPairCallback(address(this), customPair2);
+        assertTrue(rnkReactive.subscribedPairs(customPair2));
+    }
+}
+
+contract MockReactiveService {
+    function subscribe(uint256, address, uint256, uint256, uint256, uint256) external {}
+    function unsubscribe(uint256, address, uint256, uint256, uint256, uint256) external {}
+    function debt(address) external pure returns (uint256) { return 0; }
 }
 

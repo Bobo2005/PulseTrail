@@ -41,6 +41,8 @@ export const QUOTE_TOKENS=[
 ];
 export const PAIR_ABI=parseAbi(['function token0() view returns (address)','function token1() view returns (address)']);
 export const TOKENS=[
+ // Note: Base MockERC20 (PTRAIL) was deployed at nonce 0 on Base (tx 0xbf56b398...d1e1),
+ // sharing the same deterministic CREATE address as PulseTrailReactive (nonce 0 on Reactive).
  {symbol:'PTRAIL',name:'PulseTrail Demo',address:lc('0x43613f719a59D8484ABDF416ecea590D397e1058'),pair:ADDR.demoPool,decimals:18,icon:null},
  {symbol:'USDC',name:'USD Coin',address:lc('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'),pair:lc('0x88A43bbDF9D098eEC7bCEda4e2494615dfD9bB9C'),decimals:6,icon:'https://assets.coingecko.com/coins/images/6319/thumb/usdc.png',noProtect:true},
  {symbol:'WETH',name:'Wrapped Ether',address:lc('0x4200000000000000000000000000000000000006'),pair:lc('0x88A43bbDF9D098eEC7bCEda4e2494615dfD9bB9C'),decimals:18,icon:'https://assets.coingecko.com/coins/images/279/thumb/ethereum.png'},

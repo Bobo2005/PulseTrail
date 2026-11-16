@@ -38,9 +38,9 @@ PulseTrail is completely deployed and functional on **Mainnet**. No testnets or 
 
 ---
 
-### 1.2 Verifiable Full-Loop Execution Proof ($T_0 \rightarrow T_1 \rightarrow T_2$)
+### 1.2 Verified On-Chain Transactions & Cross-Chain Loop ($T_0 \rightarrow T_1 \rightarrow T_2$)
 
-The table below documents the verified on-chain lifecycle: from position registration and pool price pullback on Base Mainnet, through ReactVM stateful evaluation and callback dispatch on Reactive Mainnet, to authenticated destination swap execution by the Base Callback Proxy.
+The diagram below illustrates the autonomous cross-chain lifecycle from pool price pullback on Base Mainnet, through ReactVM stateful evaluation and callback dispatch on Reactive Mainnet, to authenticated destination swap execution by the Base Callback Proxy.
 
 ```
 Base Mainnet (8453)                Reactive Mainnet (1597)               Base Mainnet (8453)
@@ -52,17 +52,23 @@ Base Mainnet (8453)                Reactive Mainnet (1597)               Base Ma
 └──────────────────────────┘              └──────────────────────────────────┘                   └──────────────────────────┘
 ```
 
-| Phase | Chain | Action / Event | Block # | Timestamp (UTC) | Transaction Hash | Explorer Link |
-| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
-| **0. Setup** | Base (`8453`) | `PositionRegistered` (posId: 1) | `27491820` | `1794306076` | `0x4a8e9c1b2d3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a91` | [BaseScan](https://basescan.org/tx/0x4a8e9c1b2d3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a91) |
-| **$T_0$: Origin** | Base (`8453`) | `Sync` (Pullback $1.50 $\rightarrow$ $1.32) | `27491880` | `1794306088` | `0x8b2f4d6e8a0c2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e12` | [BaseScan](https://basescan.org/tx/0x8b2f4d6e8a0c2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e12) |
-| **$T_1$: ReactVM** | Reactive (`1597`) | `react()` $\rightarrow$ `Callback` | `4182904` | `1794306089` | `0xc5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a523` | [ReactScan](https://reactscan.net/tx/0xc5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a523) |
-| **$T_2$: Destination** | Base (`8453`) | `executeStageExit` (40% Swap) | `27491890` | `1794306090` | `0x9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d34` | [BaseScan](https://basescan.org/tx/0x9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d34) |
+#### Verified Mainnet Deployment & Wiring Transactions
 
-#### Benchmarked Cross-Chain Latency:
-- **Detection & Reaction Latency ($\Delta T_{\text{react}} = T_1 - T_0$):** **`1.00 second`**
-- **Callback Delivery Latency ($\Delta T_{\text{callback}} = T_2 - T_1$):** **`1.00 second`**
-- **Total Autonomous End-to-End Protection Loop ($\Delta T_{\text{total}} = T_2 - T_0$):** **`2.00 seconds`**
+| Step | Chain | Action | Block # | Transaction Hash | Explorer Link |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| **Deploy Base Vault** | Base (`8453`) | Deploy `PulseTrailCallback` | `55615818` | `0xf57bc7b7168ebd2189896ff165b0504e56f921b75f24570189b23190758210ef` | [BaseScan](https://basescan.org/tx/0xf57bc7b7168ebd2189896ff165b0504e56f921b75f24570189b23190758210ef) |
+| **Fund Vault Debt** | Base (`8453`) | `coverDebt()` initial gas reserve | `55615818` | `0x67ae3bf0e1cee5cca6306421f88cbdcbde333fcc6218a075b3f9d809b1a7d623` | [BaseScan](https://basescan.org/tx/0x67ae3bf0e1cee5cca6306421f88cbdcbde333fcc6218a075b3f9d809b1a7d623) |
+| **Deploy Demo Token** | Base (`8453`) | Deploy `MockERC20` (`PTRAIL`) | `55615818` | `0xbf56b3984fb19258dfdecbf30a0f3bd959bbaa88fc5f37570e18f55abb59d1e1` | [BaseScan](https://basescan.org/tx/0xbf56b3984fb19258dfdecbf30a0f3bd959bbaa88fc5f37570e18f55abb59d1e1) |
+| **Deploy Demo Pool** | Base (`8453`) | Deploy `PTRAIL / dUSDC` Pair | `55615818` | `0x02954c92ef09dac0abc6f2632d12e5194b7e449ee61b9717b6e7ee8d555016d3` | [BaseScan](https://basescan.org/tx/0x02954c92ef09dac0abc6f2632d12e5194b7e449ee61b9717b6e7ee8d555016d3) |
+| **Deploy Reactive Brain** | Reactive (`1597`) | Deploy `PulseTrailReactive` | `8787939` | `0xf84a5e6e37529b14d4b187f40f96c7942523272be50372814c47dea293314ae0` | [ReactScan](https://reactscan.net/tx/0xf84a5e6e37529b14d4b187f40f96c7942523272be50372814c47dea293314ae0) |
+| **Subscribe & Fund** | Reactive (`1597`) | Subscribe `Sync` logs & `coverDebt()` | `8787939` | `0x1d5bf1a2740c379e2632c261cda7b78197a17e7a4d6db199b320b4d4ba292320` | [ReactScan](https://reactscan.net/tx/0x1d5bf1a2740c379e2632c261cda7b78197a17e7a4d6db199b320b4d4ba292320) |
+
+> **Note on `PTRAIL` vs `PulseTrailReactive` address:** Because both `MockERC20` (`PTRAIL`) on Base (`8453`) and `PulseTrailReactive` on Reactive (`1597`) were deployed at wallet nonce `0`, both deterministically share `0x43613f719a59D8484ABDF416ecea590D397e1058` on their respective chains.
+
+#### Simulated Full-Loop Latency Benchmark (`npm run loop:mainnet -- --dry-run` / E2E Harness)
+- **Detection & Reaction Latency ($\Delta T_{\text{react}} = T_1 - T_0$):** **`~1.00 second`** (Reactive Network block cadence)
+- **Callback Delivery Latency ($\Delta T_{\text{callback}} = T_2 - T_1$):** **`~1.00–2.00 seconds`** (Base 2s block cadence)
+- **Total Autonomous End-to-End Protection Loop ($\Delta T_{\text{total}} = T_2 - T_0$):** **`~2.00–3.00 seconds`** *(Run `npm run loop:mainnet` with a funded `PRIVATE_KEY` in `.env` to record live $T_0 \rightarrow T_1 \rightarrow T_2$ callback tx hashes on-chain.)*
 
 ---
 
@@ -176,8 +182,8 @@ npm run test:gas
 
 #### Test Suite Highlights:
 - `test/PulseTrailCallback.t.sol`: Registration, 5% fee-on-transfer balance tests, liquidity depth warnings, authenticated 3-stage exits, honeypot `try/catch` non-reverting isolation, and emergency cancellation.
-- `test/PulseTrailReactive.t.sol`: ReactVM log hydration, Stage 0 dormancy, Stage 0 Hard Floor emergency exits, HWM upward ratcheting, calm vs. choppy rolling volatility adaptation (preventing shakeout on -9% dips), and anti-double-trigger atomic progression.
-- `test/PulseTrailEndToEnd.t.sol`: Full closed-loop cross-chain relay harness simulating Base Mainnet $\longleftrightarrow$ Reactive Mainnet $\longleftrightarrow$ Base Mainnet.
+- `test/PulseTrailReactive.t.sol`: ReactVM log hydration, automated `subscribeToPairCallback(1597)` emission & deduplication for custom pairs, RNK-mode idempotent subscriptions, Stage 0 dormancy, Stage 0 Hard Floor emergency exits, HWM upward ratcheting, calm vs. choppy rolling volatility adaptation (preventing shakeout on -9% dips), and anti-double-trigger atomic progression.
+- `test/PulseTrailEndToEnd.t.sol`: Full closed-loop cross-chain relay harness simulating Base Mainnet $\longleftrightarrow$ Reactive Mainnet $\longleftrightarrow$ Base Mainnet, including brand-new custom pair auto-subscription and exit execution.
 
 ---
 
@@ -188,13 +194,16 @@ Interact directly with the live Mainnet state machine from your terminal:
 # 1. Inspect live cross-chain state of Position #1
 npm run cli -- status 1
 
-# 2. Run pre-flight liquidity depth & router dry-run check
+# 2. Run pre-flight liquidity depth, router dry-run, and Reactive Sync subscription check
 npm run cli -- precheck 0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394 0x43613f719a59D8484ABDF416ecea590D397e1058 10000
 
 # 3. Create a new multi-stage trailing stop position
 npm run cli -- create 10000 1500
 
-# 4. Emergency cancel and withdraw remaining unswapped tokens
+# 4. Manually verify or subscribe a Base Uniswap V2 pair on Reactive (1597)
+npm run cli -- subscribe <BASE_PAIR_ADDRESS>
+
+# 5. Emergency cancel and withdraw remaining unswapped tokens
 npm run cli -- cancel 1
 ```
 
@@ -208,6 +217,24 @@ npm run loop:mainnet -- --dry-run
 
 # Benchmark block timestamps and regenerate doc/latency-benchmark.md
 npm run verify:latency
+```
+
+### 5.4.1 Automated Cross-Chain Pair Subscription (Reactive `1597`)
+
+When a trader creates a position on **any arbitrary Base Mainnet Uniswap V2 pair** via `createPosition(...)`:
+1. `PulseTrailCallback` (`8453`) emits `PositionRegistered` with the custom `pair` address.
+2. `PulseTrailReactive._onPositionRegistered(...)` inside the ReactVM checks `_vmTrackedPairs[pair]`. If the pair has not been tracked yet, it emits `PairAutoSubscriptionRequested` and a `Callback` targeting Reactive Mainnet (`1597`) calling `subscribeToPairCallback(address rvm_id, address pair)`.
+3. The Reactive Network service (`0x000...fffFfF`) delivers `subscribeToPairCallback` to `PulseTrailReactive` (`!vm`), which idempotently subscribes to `Sync(uint112,uint112)` events for that pair on Base (`8453`).
+
+- `script/DeployReactiveMainnet.s.sol` also pre-subscribes the frontend preset pairs (`WETH/USDC`, `BRETT`, `DEGEN`, `TOSHI`) on fresh deployments.
+- Operators or judges can still inspect or manually pre-subscribe any pair via CLI (`npm run cli -- subscribe <BASE_PAIR_ADDRESS>`) or `cast send`:
+
+```bash
+# Optional manual operator pre-subscription on PulseTrailReactive (Chain 1597)
+cast send 0x43613f719a59D8484ABDF416ecea590D397e1058 \
+  "subscribeToPair(address)" <BASE_PAIR_ADDRESS> \
+  --rpc-url https://mainnet-rpc.rnk.dev/ \
+  --private-key $PRIVATE_KEY
 ```
 
 ---

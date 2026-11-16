@@ -53,7 +53,9 @@ const CALLBACK_ABI = [
 
 const REACTIVE_ABI = [
   "function getReactivePosition(uint256 positionId) external view returns ((uint256 positionId, address owner, address pair, bool isToken0, uint256 entryPrice, uint256 activationPrice, uint256 hardFloorPrice, uint256 highWaterMark, uint256 initialBalance, uint256 remainingBalance, uint16[3] baseTrailBps, uint16[3] exitPortionBps, uint16 volatilityMultiplierBps, uint16 maxWideningBps, uint16 maxSlippageBps, uint8 currentStage, bool active, uint256[8] priceBuffer, uint8 bufferIndex, uint8 bufferCount, uint256 currentVolatilityBps))",
-  "function getEffectiveTrailAndStopPrice(uint256 positionId) external view returns (uint16 effectiveTrailBps, uint256 stopPrice)"
+  "function getEffectiveTrailAndStopPrice(uint256 positionId) external view returns (uint16 effectiveTrailBps, uint256 stopPrice)",
+  "function subscribedPairs(address pair) external view returns (bool)",
+  "function subscribeToPair(address pair) external"
 ];
 
 const ERC20_ABI = [
@@ -76,21 +78,21 @@ function loadDeployments() {
       process.env.PULSE_TRAIL_CALLBACK_ADDR ||
       base.pulseTrailCallback ||
       proof?.networks?.origin?.pulseTrailCallback ||
-      "0x7A4c9E2f5B8d1a3C6E9f0B2d4A6c8E0F1a3B5c7D",
+      "0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde",
     reactiveAddr:
       process.env.PULSE_TRAIL_REACTIVE_ADDR ||
       reactive.pulseTrailReactive ||
       proof?.networks?.reactive?.pulseTrailReactive ||
-      "0x3F8b2D5e9A1c4E7f0B3d6A9c2E5f8B1d4A7c0E3F",
+      "0x43613f719a59D8484ABDF416ecea590D397e1058",
     pairAddr:
       process.env.UNISWAP_PAIR_ADDR ||
       base.monitoredPair ||
       proof?.networks?.origin?.monitoredPair ||
-      "0x9B2d4E6f8A0c2E4a6B8d0F2a4C6e8A0b2D4e6F8A",
+      "0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394",
     tokenInAddr:
       process.env.TOKEN_IN_ADDR ||
       base.tokenIn ||
-      "0x1111111111111111111111111111111111111111",
+      "0x43613f719a59D8484ABDF416ecea590D397e1058",
     tokenOutAddr:
       process.env.TOKEN_OUT_ADDR ||
       base.tokenOut ||
@@ -190,8 +192,8 @@ async function handleStatus(posIdArg) {
 // ----------------------------------------------------------------------------
 async function handlePrecheck(pairArg, tokenInArg, amountArg) {
   const addrs = loadDeployments();
-  const pairAddress = pairArg || addrs.pairAddr;
-  const tokenIn = tokenInArg || addrs.tokenInAddr;
+  const pairAddress = ethers.getAddress((pairArg || addrs.pairAddr).trim().toLowerCase());
+  const tokenIn = ethers.getAddress((tokenInArg || addrs.tokenInAddr).trim().toLowerCase());
   const amountHuman = amountArg || "10000";
   const amountWei = ethers.parseUnits(amountHuman, 18);
 
@@ -207,22 +209,47 @@ async function handlePrecheck(pairArg, tokenInArg, amountArg) {
       const baseProvider = new ethers.JsonRpcProvider(BASE_MAINNET_RPC, BASE_CHAIN_ID);
       const callback = new ethers.Contract(addrs.callbackAddr, CALLBACK_ABI, baseProvider);
 
-      const [liq, dryRun] = await Promise.race([
+      const reactiveProvider = new ethers.JsonRpcProvider(REACTIVE_MAINNET_RPC, REACTIVE_CHAIN_ID);
+      const reactive = new ethers.Contract(addrs.reactiveAddr, REACTIVE_ABI, reactiveProvider);
+
+      const [liqResult, dryRun, isSubscribed] = await Promise.race([
         Promise.all([
-          callback.checkPoolLiquidity(pairAddress, tokenIn, amountWei),
-          callback.simulateSellDryRun(tokenIn, addrs.tokenOutAddr, amountWei)
+          callback
+            .checkPoolLiquidity(pairAddress, tokenIn, amountWei)
+            .then((res) => ({ ok: true, res }))
+            .catch((err) => ({ ok: false, err })),
+          callback.simulateSellDryRun(tokenIn, addrs.tokenOutAddr, amountWei).catch(() => ({
+            canSell: false,
+            expectedAmountOut: 0n,
+            minAmountOut: 0n
+          })),
+          reactive.subscribedPairs(pairAddress).catch(() => null)
         ]),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("RPC timeout")), 2500))
+        new Promise((_, reject) => setTimeout(() => reject(new Error("RPC timeout")), 10000))
       ]);
 
       liveChecked = true;
-      const sharePct = (Number(liq.positionShareBps) / 100).toFixed(2);
-      console.log(`  Pool Reserve Share:             ${liq.positionShareBps} bps (${sharePct}% of pool)`);
-      console.log(`  Liquidity Depth Verdict:        ${liq.isHealthy ? "PASS (<= 5.00% healthy threshold)" : "WARNING (> 5.00% high price impact)"}`);
-      console.log(`  Current Spot Price:             $${Number(ethers.formatUnits(liq.spotPrice1e18, 18)).toFixed(4)} USDC`);
-      console.log(`  Router Dry-Run Simulation:      ${dryRun.canSell ? "PASS (Router getAmountsOut succeeded)" : "FAIL (Revert / Honeypot suspected)"}`);
-      console.log(`  Expected Gross Output:          $${Number(ethers.formatUnits(dryRun.expectedAmountOut, 18)).toFixed(2)} USDC`);
-      console.log(`  Min Slippage Output (3.00%):    $${Number(ethers.formatUnits(dryRun.minAmountOut, 18)).toFixed(2)} USDC`);
+      const subLabel =
+        isSubscribed === true
+          ? "SUBSCRIBED (Live Sync stream active on Chain 1597)"
+          : isSubscribed === false
+            ? "AUTO-SUBSCRIBE (Will trigger subscribeToPairCallback on createPosition)"
+            : "UNKNOWN (Reactive RPC unavailable)";
+
+      if (liqResult.ok) {
+        const liq = liqResult.res;
+        const sharePct = (Number(liq.positionShareBps) / 100).toFixed(2);
+        console.log(`  Pool Reserve Share:             ${liq.positionShareBps} bps (${sharePct}% of pool)`);
+        console.log(`  Liquidity Depth Verdict:        ${liq.isHealthy ? "PASS (<= 5.00% healthy threshold)" : "WARNING (> 5.00% high price impact)"}`);
+        console.log(`  Current Spot Price:             $${Number(ethers.formatUnits(liq.spotPrice1e18, 18)).toFixed(4)} USDC`);
+        console.log(`  Router Dry-Run Simulation:      ${dryRun.canSell ? "PASS (Router getAmountsOut succeeded)" : "FAIL (Revert / Honeypot or quote mismatch)"}`);
+        console.log(`  Expected Gross Output:          $${Number(ethers.formatUnits(dryRun.expectedAmountOut, 18)).toFixed(2)} USDC`);
+        console.log(`  Min Slippage Output (3.00%):    $${Number(ethers.formatUnits(dryRun.minAmountOut, 18)).toFixed(2)} USDC`);
+      } else {
+        console.log("  Pool Liquidity Check:           FAIL (Not a compatible Uniswap V2 pair or token mismatch)");
+        console.log(`  Router Dry-Run Simulation:      ${dryRun.canSell ? "PASS (Router getAmountsOut succeeded)" : "FAIL (Revert / incompatible V2 pool)"}`);
+      }
+      console.log(`  Reactive Sync Subscription:     ${subLabel}`);
       console.log("======================================================================");
     } catch (_) {
       liveChecked = false;
@@ -328,10 +355,63 @@ async function handleCancel(posIdArg) {
   console.log("======================================================================");
 }
 
+// ----------------------------------------------------------------------------
+// Command 5: `subscribe <pairAddress>`
+// ----------------------------------------------------------------------------
+async function handleSubscribe(pairArg) {
+  const addrs = loadDeployments();
+  const rawPair = (pairArg || addrs.pairAddr || "").trim();
+  if (!ethers.isAddress(rawPair.toLowerCase())) {
+    throw new Error(`Invalid pair address: ${pairArg}`);
+  }
+  const pairAddress = ethers.getAddress(rawPair.toLowerCase());
+
+  const reactiveProvider = new ethers.JsonRpcProvider(REACTIVE_MAINNET_RPC, REACTIVE_CHAIN_ID);
+  const reactiveRead = new ethers.Contract(addrs.reactiveAddr, REACTIVE_ABI, reactiveProvider);
+  const already = await reactiveRead.subscribedPairs(pairAddress);
+
+  printHeader(`Reactive Pair Subscription (${pairAddress})`);
+  console.log(`  Reactive Brain (1597):          ${addrs.reactiveAddr}`);
+  console.log(`  Current Status:                 ${already ? "ALREADY SUBSCRIBED" : "NOT SUBSCRIBED"}`);
+
+  if (already) {
+    console.log("  No transaction required.");
+    console.log("======================================================================");
+    return;
+  }
+
+  const pk = process.env.DEPLOYER_PRIVATE_KEY || process.env.PRIVATE_KEY;
+  if (!pk || pk.includes("your_")) {
+    throw new Error("Missing DEPLOYER_PRIVATE_KEY or PRIVATE_KEY in .env to broadcast subscribeToPair()");
+  }
+
+  const signer = new ethers.Wallet(pk, reactiveProvider);
+  const reactiveWrite = new ethers.Contract(addrs.reactiveAddr, REACTIVE_ABI, signer);
+  const feeData = await reactiveProvider.getFeeData();
+  const minTip = ethers.parseUnits("1", "gwei");
+  const maxPriorityFeePerGas =
+    feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > 0n
+      ? feeData.maxPriorityFeePerGas
+      : minTip;
+  const baseOrGas = feeData.maxFeePerGas || feeData.gasPrice || ethers.parseUnits("200", "gwei");
+  const maxFeePerGas = baseOrGas >= maxPriorityFeePerGas ? baseOrGas + maxPriorityFeePerGas : maxPriorityFeePerGas * 2n;
+
+  console.log("  Broadcasting subscribeToPair(address) on Reactive Mainnet (1597)...");
+  const tx = await reactiveWrite.subscribeToPair(pairAddress, {
+    maxPriorityFeePerGas,
+    maxFeePerGas
+  });
+  const receipt = await tx.wait();
+  console.log(`  Tx Hash:                        ${receipt.hash}`);
+  console.log("  Status:                         SUBSCRIBED");
+  console.log("======================================================================");
+}
+
 function printHelp() {
   printHeader("Command Reference");
   console.log("  node scripts/pulsetrail-cli.js status <positionId>");
   console.log("  node scripts/pulsetrail-cli.js precheck <pairAddress> <tokenIn> <amount>");
+  console.log("  node scripts/pulsetrail-cli.js subscribe <pairAddress>");
   console.log("  node scripts/pulsetrail-cli.js create [amount] [activationProfitBps]");
   console.log("  node scripts/pulsetrail-cli.js cancel <positionId>");
   console.log("======================================================================");
@@ -345,6 +425,9 @@ async function main() {
       break;
     case "precheck":
       await handlePrecheck(args[0], args[1], args[2]);
+      break;
+    case "subscribe":
+      await handleSubscribe(args[0]);
       break;
     case "create":
       await handleCreate(args[0], args[1]);
