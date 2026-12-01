@@ -37,7 +37,7 @@ export const Mascot=()=>(
 );
 
 export default function Header({route, theme, onToggleTheme}){
- const L=[['app','Protect'],['positions','My positions'],['proof','Proof'],['docs','Docs']];
+ const L=[['app','Protect'],['positions','My positions'],['history','History'],['proof','Proof'],['docs','Docs']];
  const isWhite = theme === 'light';
 
  return (

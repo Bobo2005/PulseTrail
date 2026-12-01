@@ -1,14 +1,10 @@
-import {useState} from 'react';
-import {useAccount,useConfig,useReadContract,useReadContracts,useWriteContract} from 'wagmi';
+import {useEffect, useMemo, useState} from 'react';
+import {useAccount, useConfig, useWriteContract} from 'wagmi';
 import {waitForTransactionReceipt} from 'wagmi/actions';
-import {formatUnits} from 'viem';
 import {ConnectButton} from '@rainbow-me/rainbowkit';
-import {ADDR,BASE_ID,CALLBACK_ABI,ERC20_ABI,TOKENS} from '../config/contracts.js';
+import {ADDR, BASE_ID, CALLBACK_ABI} from '../config/contracts.js';
+import {usePositionHistory} from '../hooks/usePositionHistory.js';
 import LadderStepper from './LadderStepper.jsx';
-
-const tk=a=>TOKENS.find(t=>t.address===a.toLowerCase());
-const f=(v,d)=>Number(formatUnits(v,d)).toLocaleString(undefined,{maximumFractionDigits:4});
-const STATUS=['Protecting','All secured','Cancelled','Failed'];
 
 const FarcasterIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -19,6 +15,14 @@ const FarcasterIcon = () => (
 const XIcon = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+  </svg>
+);
+
+const DownloadIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="7 10 12 15 17 10"/>
+    <line x1="12" y1="15" x2="12" y2="3"/>
   </svg>
 );
 
@@ -33,8 +37,8 @@ function ShareShieldedPosition({shareText}) {
       await navigator.clipboard.writeText(shareText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
-    } catch (e) {
-      // fallback
+    } catch {
+      // clipboard unavailable
     }
   };
 
@@ -42,7 +46,7 @@ function ShareShieldedPosition({shareText}) {
     <div className="share-bar">
       <div className="share-bar-title">
         <span>Share Shielded Position</span>
-        <span style={{ fontSize: 10, textTransform: 'none', opacity: 0.8 }}>1-Click Viral</span>
+        <span style={{fontSize: 10, textTransform: 'none', opacity: 0.8}}>1-Click Viral</span>
       </div>
       <a
         href={warpcastUrl}
@@ -69,7 +73,10 @@ function ShareShieldedPosition({shareText}) {
       <button
         type="button"
         className={`share-btn copy ${copied ? 'copied' : ''}`}
-        onClick={e => { e.stopPropagation(); handleCopy(); }}
+        onClick={e => {
+          e.stopPropagation();
+          handleCopy();
+        }}
         title="Copy proof text to clipboard"
       >
         {copied ? '✓ Copied!' : '📋 Copy'}
@@ -78,97 +85,386 @@ function ShareShieldedPosition({shareText}) {
   );
 }
 
-function PositionCard({id, p, onCancel, onInspect}) {
-  const ti = tk(p.tokenIn);
-  const to = tk(p.tokenOut);
-
-  // Fetch token symbol & decimals dynamically for custom tokens not in predefined catalog
-  const symQuery = useReadContract({
-    address: p.tokenIn,
-    abi: ERC20_ABI,
-    functionName: 'symbol',
-    chainId: BASE_ID,
-    query: { enabled: !ti && !!p.tokenIn }
-  });
-  const decQuery = useReadContract({
-    address: p.tokenIn,
-    abi: ERC20_ABI,
-    functionName: 'decimals',
-    chainId: BASE_ID,
-    query: { enabled: !ti && !!p.tokenIn }
-  });
-
-  const symbolIn = ti?.symbol || symQuery.data || (p.tokenIn ? `${p.tokenIn.slice(0, 6)}…${p.tokenIn.slice(-4)}` : 'Token');
-  const di = ti?.decimals ?? decQuery.data ?? 18;
-  const dout = to?.decimals ?? 18;
-  const live = p.status === 0;
-  const left = Number(p.remainingBalance * 100n / (p.initialBalance || 1n));
-  const profitPct = Math.round((Number(p.activationPrice * 10000n / (p.entryPrice || 1n)) / 10000 - 1) * 100);
-
-  const shareText = `🛡️ Just secured ${f(p.initialBalance, di)} $${symbolIn} with an autonomous volatility-adaptive trailing stop on @base powered by @reactive_net. Non-custodial, 0 private keys shared. #PulseTrail #ReactiveOmni`;
+function WalletSummaryStrip({summary}) {
+  const bankedText =
+    summary.bankedByToken.length > 0
+      ? summary.bankedByToken.map(b => `${b.formatted} ${b.symbol}`).join(' · ')
+      : '0 USDC';
 
   return (
-    <div
-      className="card pos-card-clickable"
-      role="button"
-      tabIndex={0}
-      onClick={() => onInspect(id)}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onInspect(id); } }}
-      title="Click to inspect live Reactive Brain telemetry"
-    >
-      <div className="row">
-        <b style={{fontSize: 22, display: 'flex', alignItems: 'center', gap: 6}}>
-          {symbolIn} <span style={{opacity: 0.6}}>#{String(id)}</span>
-        </b>
-        <span className="pill">{live && <span className="dot"/>}{STATUS[p.status] || 'Unknown'}</span>
+    <div className="hist-summary" aria-label="Wallet position summary">
+      <div className="hist-stat-card">
+        <span className="hist-stat-label">Total Positions</span>
+        <strong className="hist-stat-val mono">{summary.total}</strong>
+        <span className="hist-stat-sub mono">{summary.historical} in history</span>
       </div>
-      <p className="small mono">
-        Protecting {f(p.initialBalance, di)} · {left}% still held
-      </p>
-      <div className="row pos-stats-row mono" style={{fontSize: 13, marginTop: 4}}>
-        <span>Entry: <b>{Number(formatUnits(p.entryPrice, 18)).toPrecision(4)}</b></span>
-        <span>Target: <b>{Number(formatUnits(p.activationPrice, 18)).toPrecision(4)}</b> (+{profitPct}%)</span>
+      <div className="hist-stat-card tone-protecting">
+        <span className="hist-stat-label">Currently Protecting</span>
+        <strong className="hist-stat-val mono">{summary.protecting}</strong>
+        <span className="hist-stat-sub mono">Live on Base 8453</span>
       </div>
-      <div className="row" style={{margin: '8px 0'}}>
-        <p className="mono" style={{fontWeight: 700, margin: 0}}>
-          Banked: {f(p.totalProceeds, dout)} {to?.symbol || 'WETH'}
-        </p>
-        <span className="pos-inspect-link mono">Inspect telemetry →</span>
+      <div className="hist-stat-card tone-secured">
+        <span className="hist-stat-label">All Secured</span>
+        <strong className="hist-stat-val mono">{summary.secured}</strong>
+        <span className="hist-stat-sub mono">
+          {summary.cancelled} cancelled · {summary.failed} failed
+        </span>
       </div>
-      <LadderStepper stage={p.currentStage} done={p.status === 1} act={profitPct / 100}/>
-      {live && (
-        <div className="acts" style={{marginTop: 12}}>
-          <button className="btn sm" onClick={e => { e.stopPropagation(); onCancel(id); }}>Cancel and withdraw tokens</button>
-        </div>
-      )}
-      <ShareShieldedPosition shareText={shareText}/>
+      <div className="hist-stat-card tone-banked">
+        <span className="hist-stat-label">Total Banked</span>
+        <strong className="hist-stat-val mono hist-stat-banked" title={bankedText}>
+          {bankedText}
+        </strong>
+        <span className="hist-stat-sub mono">Realized swap proceeds</span>
+      </div>
     </div>
   );
 }
 
-export default function PositionInspector({go}){
-  const {address,isConnected}=useAccount(),wc=useConfig(),{writeContractAsync}=useWriteContract();
-  const ids=useReadContract({address:ADDR.vault,abi:CALLBACK_ABI,functionName:'getUserPositions',args:[address],query:{enabled:!!address,refetchInterval:10000}});
-  const list=useReadContracts({contracts:(ids.data||[]).map(id=>({address:ADDR.vault,abi:CALLBACK_ABI,functionName:'getPosition',args:[id]})),query:{enabled:!!ids.data?.length,refetchInterval:10000}});
+function PositionCard({item, cancellingId, onCancel, onInspect}) {
+  const {
+    id,
+    idStr,
+    raw: p,
+    status,
+    statusLabel,
+    statusKey,
+    isActive,
+    symbolIn,
+    symbolOut,
+    initialFormatted,
+    remainingFormatted,
+    proceedsFormatted,
+    entryPriceFormatted,
+    activationPriceFormatted,
+    percentRemaining,
+    percentSold,
+    activationPct,
+    currentStage,
+    stageLabel,
+    createdLabel
+  } = item;
 
-  async function cancel(id){
-    const h=await writeContractAsync({chainId:BASE_ID,address:ADDR.vault,abi:CALLBACK_ABI,functionName:'cancelPosition',args:[id]});
-    await waitForTransactionReceipt(wc,{hash:h});
-    ids.refetch();
-    list.refetch();
-  }
+  const isCancelling = cancellingId === idStr;
+  const canWithdraw = isActive || (status === 3 && (p.remainingBalance || 0n) > 0n);
 
-  if(!isConnected)return <div className="card empty"><h3>Connect your wallet to see your protections</h3><ConnectButton/></div>;
-  if(ids.isLoading)return <div className="card empty">Loading your positions…</div>;
-  if(!ids.data?.length)return <div className="card empty"><h3>No protections yet</h3><p className="small">Protect your first token in under a minute.</p><button className="btn red" onClick={()=>go('app')}>Protect my tokens</button></div>;
+  const shareText = isActive
+    ? `🛡️ Just secured ${initialFormatted} $${symbolIn} with an autonomous volatility-adaptive trailing stop on @base powered by @reactive_net. Non-custodial, 0 private keys shared. #PulseTrail #ReactiveOmni`
+    : status === 1
+      ? `✅ PulseTrail locked in ${proceedsFormatted} ${symbolOut} from ${initialFormatted} $${symbolIn} automatically on @base via @reactive_net (${stageLabel}). #PulseTrail #ReactiveOmni`
+      : `🛡️ Tracked ${initialFormatted} $${symbolIn} with PulseTrail autonomous trailing stops on @base powered by @reactive_net. #PulseTrail #ReactiveOmni`;
 
   return (
-    <div className="g3" style={{gridTemplateColumns:'repeat(auto-fill,minmax(min(100%, 340px),1fr))'}}>
-      {ids.data.map((id,n)=>{
-        const p=list.data?.[n]?.result;
-        if(!p)return <div key={id} className="card">Loading #{String(id)}…</div>;
-        return <PositionCard key={id} id={id} p={p} onCancel={cancel} onInspect={pid => go('inspect/' + String(pid))}/>;
-      })}
+    <div
+      className={`card pos-card-clickable pos-card-${statusKey}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => onInspect(id)}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onInspect(id);
+        }
+      }}
+      title="Click to inspect live Reactive Brain telemetry & history"
+    >
+      <div className="row pos-card-head">
+        <div className="pos-card-title-group">
+          <b className="pos-card-symbol">
+            {symbolIn} <span className="pos-card-id mono">#{idStr}</span>
+          </b>
+          <span className="pos-card-date mono" title="Position created timestamp">
+            {createdLabel}
+          </span>
+        </div>
+        <span className={`pill pill-${statusKey}`}>
+          {isActive && <span className="dot" />}
+          {statusLabel}
+        </span>
+      </div>
+
+      <div className="row pos-meta-row small mono">
+        <span>
+          {isActive ? 'Protecting' : 'Locked'} {initialFormatted} {symbolIn}
+          {isActive ? ` · ${percentRemaining}% held` : ` · ${percentSold}% exited`}
+        </span>
+        <span className="pos-stage-chip">{stageLabel}</span>
+      </div>
+
+      <div className="row pos-stats-row mono" style={{fontSize: 13, marginTop: 6}}>
+        <span>
+          Entry: <b>{entryPriceFormatted}</b>
+        </span>
+        <span>
+          Target: <b>{activationPriceFormatted}</b> (+{activationPct}%)
+        </span>
+      </div>
+
+      {status === 1 && (
+        <div className="pos-outcome pos-outcome-secured mono">
+          <span>✓ Fully exited ({stageLabel})</span>
+          <b>
+            {proceedsFormatted} {symbolOut} banked
+          </b>
+        </div>
+      )}
+
+      {status === 2 && (
+        <div className="pos-outcome pos-outcome-cancelled mono">
+          <span>↩ Cancelled &amp; tokens withdrawn</span>
+          {p.totalProceeds > 0n && (
+            <b>
+              {proceedsFormatted} {symbolOut} banked prior
+            </b>
+          )}
+        </div>
+      )}
+
+      {status === 3 && (
+        <div className="pos-outcome pos-outcome-failed mono">
+          <span>⚠ Swap reverted safely (slippage / token guard)</span>
+          <span>
+            {remainingFormatted} {symbolIn} still in escrow
+          </span>
+        </div>
+      )}
+
+      <div className="row" style={{margin: '10px 0 8px'}}>
+        <p className="mono" style={{fontWeight: 700, margin: 0}}>
+          Banked: {proceedsFormatted} {symbolOut}
+        </p>
+        <span className="pos-inspect-link mono">Inspect telemetry →</span>
+      </div>
+
+      <LadderStepper stage={currentStage} done={status === 1} act={activationPct / 100} />
+
+      {canWithdraw && (
+        <div className="acts" style={{marginTop: 12}}>
+          <button
+            type="button"
+            className={`btn sm${status === 3 ? ' red' : ''}`}
+            disabled={isCancelling}
+            onClick={e => {
+              e.stopPropagation();
+              onCancel(id);
+            }}
+          >
+            {isCancelling
+              ? 'Withdrawing…'
+              : status === 3
+                ? 'Withdraw remaining tokens'
+                : 'Cancel and withdraw tokens'}
+          </button>
+        </div>
+      )}
+
+      <ShareShieldedPosition shareText={shareText} />
+    </div>
+  );
+}
+
+export default function PositionInspector({go, defaultTab = 'all'}) {
+  const {address, isConnected} = useAccount();
+  const wc = useConfig();
+  const {writeContractAsync} = useWriteContract();
+  const {positions, summary, isLoading, refetch, exportCsv} = usePositionHistory(address);
+
+  const [tab, setTab] = useState(defaultTab); // 'all' | 'active' | 'history'
+  const [historyStatus, setHistoryStatus] = useState('all'); // 'all' | 'secured' | 'cancelled' | 'failed'
+  const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'banked'
+  const [cancellingId, setCancellingId] = useState(null);
+
+  useEffect(() => {
+    setTab(defaultTab);
+  }, [defaultTab]);
+
+  async function cancel(id) {
+    const idStr = String(id);
+    try {
+      setCancellingId(idStr);
+      const h = await writeContractAsync({
+        chainId: BASE_ID,
+        address: ADDR.vault,
+        abi: CALLBACK_ABI,
+        functionName: 'cancelPosition',
+        args: [id]
+      });
+      await waitForTransactionReceipt(wc, {hash: h});
+      refetch();
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
+  const filteredPositions = useMemo(() => {
+    let list = positions;
+    if (tab === 'active') {
+      list = list.filter(p => p.isActive);
+    } else if (tab === 'history') {
+      list = list.filter(p => p.isHistorical);
+      if (historyStatus !== 'all') {
+        list = list.filter(p => p.statusKey === historyStatus);
+      }
+    }
+
+    const sorted = [...list];
+    if (sortBy === 'newest') {
+      sorted.sort((a, b) => b.createdAt - a.createdAt || Number(b.id - a.id));
+    } else if (sortBy === 'oldest') {
+      sorted.sort((a, b) => a.createdAt - b.createdAt || Number(a.id - b.id));
+    } else if (sortBy === 'banked') {
+      sorted.sort((a, b) => b.proceedsNumber - a.proceedsNumber || b.createdAt - a.createdAt);
+    }
+    return sorted;
+  }, [positions, tab, historyStatus, sortBy]);
+
+  if (!isConnected) {
+    return (
+      <div className="card empty">
+        <h3>Connect your wallet to see your protections &amp; history</h3>
+        <ConnectButton />
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return <div className="card empty">Loading your positions and history…</div>;
+  }
+
+  const emptyCopy =
+    !positions.length && tab === 'all'
+      ? {
+          title: 'No protections yet',
+          desc: 'Protect your first token in under a minute. Active and closed trails will appear here.',
+          cta: true
+        }
+      : tab === 'active'
+      ? {
+          title: 'No active protections right now',
+          desc: 'All of your past positions are archived in History, or lock a new token to start trailing.',
+          cta: true
+        }
+      : tab === 'history'
+        ? {
+            title:
+              historyStatus === 'all'
+                ? 'No closed positions yet'
+                : `No ${historyStatus === 'secured' ? 'secured' : historyStatus} positions yet`,
+            desc: 'Completed, cancelled, and failed trails will appear here with full proceeds and stage history.',
+            cta: !positions.length
+          }
+        : {
+            title: 'No matching positions',
+            desc: 'Adjust your filter to view your positions.',
+            cta: false
+          };
+
+  return (
+    <div className="hist-shell">
+      <WalletSummaryStrip summary={summary} />
+
+      <div className="hist-toolbar">
+        <div className="hist-tabs" role="tablist" aria-label="Filter positions">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'all'}
+            className={`hist-tab ${tab === 'all' ? 'active' : ''}`}
+            onClick={() => setTab('all')}
+          >
+            All <span className="hist-count mono">{summary.total}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'active'}
+            className={`hist-tab ${tab === 'active' ? 'active' : ''}`}
+            onClick={() => setTab('active')}
+          >
+            Active <span className="hist-count mono">{summary.protecting}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'history'}
+            className={`hist-tab ${tab === 'history' ? 'active' : ''}`}
+            onClick={() => setTab('history')}
+          >
+            History <span className="hist-count mono">{summary.historical}</span>
+          </button>
+        </div>
+
+        <div className="hist-controls">
+          <label className="hist-sort-wrap">
+            <span className="small mono">Sort</span>
+            <select
+              className="hist-select mono"
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value)}
+              aria-label="Sort positions"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="banked">Highest banked</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            className="hist-export-btn mono"
+            disabled={!filteredPositions.length}
+            onClick={() => exportCsv(filteredPositions)}
+            title="Export visible positions as CSV"
+          >
+            <DownloadIcon />
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      {tab === 'history' && (
+        <div className="hist-subfilters" role="group" aria-label="Filter history by status">
+          {[
+            {key: 'all', label: 'All history', count: summary.historical},
+            {key: 'secured', label: 'All secured', count: summary.secured},
+            {key: 'cancelled', label: 'Cancelled', count: summary.cancelled},
+            {key: 'failed', label: 'Failed', count: summary.failed}
+          ].map(f => (
+            <button
+              key={f.key}
+              type="button"
+              className={`hist-subpill mono ${historyStatus === f.key ? 'active' : ''} tone-${f.key}`}
+              onClick={() => setHistoryStatus(f.key)}
+            >
+              {f.label} ({f.count})
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!filteredPositions.length ? (
+        <div className="card empty hist-empty">
+          <h3>{emptyCopy.title}</h3>
+          <p className="small">{emptyCopy.desc}</p>
+          {emptyCopy.cta && (
+            <button className="btn red" onClick={() => go('app')}>
+              Protect my tokens
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="g3 hist-grid">
+          {filteredPositions.map(item => (
+            <PositionCard
+              key={item.idStr}
+              item={item}
+              cancellingId={cancellingId}
+              onCancel={cancel}
+              onInspect={pid => go('inspect/' + String(pid))}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

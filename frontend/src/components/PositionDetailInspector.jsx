@@ -4,6 +4,7 @@ import {waitForTransactionReceipt} from 'wagmi/actions';
 import {createPublicClient, defineChain, formatUnits, http, parseAbi, parseAbiItem} from 'viem';
 import {ADDR, BASE_ID, CALLBACK_ABI, ERC20_ABI, REACTIVE_ID, TOKENS} from '../config/contracts.js';
 import LadderStepper from './LadderStepper.jsx';
+import PositionTimeline from './PositionTimeline.jsx';
 
 const tk = a => TOKENS.find(t => t.address === a?.toLowerCase());
 const fNum = (v, d, maxFrac = 4) => Number(formatUnits(v || 0n, d)).toLocaleString(undefined, {maximumFractionDigits: maxFrac});
@@ -37,7 +38,8 @@ const REACTIVE_ABI = parseAbi([
 const SYNC_EVENT = parseAbiItem('event Sync(uint112 reserve0, uint112 reserve1)');
 const REGISTERED_EVENT = parseAbiItem('event PositionRegistered(uint256 indexed positionId, address indexed owner, address indexed pair, address tokenIn, address tokenOut, bool isToken0, uint256 initialBalance, uint256 entryPrice, uint256 activationPrice, uint256 hardFloorPrice, uint16[3] baseTrailBps, uint16[3] exitPortionBps, uint16 volatilityMultiplierBps, uint16 maxWideningBps, uint16 maxSlippageBps)');
 const EXIT_EVENT = parseAbiItem('event StageExitExecuted(uint256 indexed positionId, uint8 indexed stage, uint256 amountSold, uint256 proceedsReceived, uint256 remainingBalance)');
-const CANCELLED_EVENT = parseAbiItem('event PositionCancelled(uint256 indexed positionId, address indexed owner, uint256 refundedBalance)');
+const SWAP_FAILED_EVENT = parseAbiItem('event SwapFailed(uint256 indexed positionId, uint8 indexed stage, uint256 amountAttempted, string reason)');
+const CANCELLED_EVENT = parseAbiItem('event PositionCancelled(uint256 indexed positionId, address indexed owner, uint256 amountReturned)');
 
 const FarcasterIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -176,16 +178,24 @@ export default function PositionDetailInspector({id, go}) {
         const lookback = estBlocksAgo < 9500n ? estBlocksAgo : 9500n;
         const fromBlock = latestBlock > lookback ? latestBlock - lookback : 0n;
 
-        const [sLogs, rLogs, eLogs, cLogs] = await Promise.all([
+        const [sLogs, rLogs, eLogs, fLogs, cLogs] = await Promise.all([
           baseClient.getLogs({address: p.pair, event: SYNC_EVENT, fromBlock, toBlock: latestBlock}).catch(() => []),
           baseClient.getLogs({address: ADDR.vault, event: REGISTERED_EVENT, args: {positionId: posId}, fromBlock, toBlock: latestBlock}).catch(() => []),
           baseClient.getLogs({address: ADDR.vault, event: EXIT_EVENT, args: {positionId: posId}, fromBlock, toBlock: latestBlock}).catch(() => []),
+          baseClient.getLogs({address: ADDR.vault, event: SWAP_FAILED_EVENT, args: {positionId: posId}, fromBlock, toBlock: latestBlock}).catch(() => []),
           baseClient.getLogs({address: ADDR.vault, event: CANCELLED_EVENT, args: {positionId: posId}, fromBlock, toBlock: latestBlock}).catch(() => [])
         ]);
         syncLogs = sLogs;
         regLogs = rLogs;
         exitLogs = eLogs;
         cancelLogs = cLogs;
+        for (const fl of fLogs) {
+          items.push({
+            tag: `[Stage ${fl.args.stage} SwapFailed]`,
+            tone: 'red',
+            text: `Reverted safely inside try/catch: ${fl.args.reason || 'Slippage / token guard'}`
+          });
+        }
       } catch {
         // Ignore RPC log query errors gracefully
       }
@@ -493,11 +503,15 @@ export default function PositionDetailInspector({id, go}) {
             />
           </div>
 
-          {/* Cancel Button */}
-          {live && isOwner && (
+          {/* Cancel / Withdraw Button */}
+          {(live || (p.status === 3 && (p.remainingBalance || 0n) > 0n)) && isOwner && (
             <div className="acts" style={{marginTop: 18}}>
-              <button className="btn" onClick={handleCancel} disabled={cancelling}>
-                {cancelling ? 'Withdrawing…' : 'Cancel and withdraw tokens'}
+              <button className={`btn${p.status === 3 ? ' red' : ''}`} onClick={handleCancel} disabled={cancelling}>
+                {cancelling
+                  ? 'Withdrawing…'
+                  : p.status === 3
+                    ? 'Withdraw remaining tokens'
+                    : 'Cancel and withdraw tokens'}
               </button>
             </div>
           )}
@@ -556,6 +570,16 @@ export default function PositionDetailInspector({id, go}) {
           </div>
         </div>
       </div>
+
+      {/* FULL-WIDTH CROSS-CHAIN EXECUTION & AUDIT TIMELINE */}
+      <PositionTimeline
+        posId={posId}
+        position={p}
+        symbolIn={symbolIn}
+        symbolOut={symbolOut}
+        decimalsIn={di}
+        decimalsOut={dout}
+      />
     </div>
   );
 }

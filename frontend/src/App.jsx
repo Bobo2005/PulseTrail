@@ -10,7 +10,7 @@ import {PRESETS} from './config/contracts.js';
 import homeHtml from './content/home.html?raw';
 import docsHtml from './content/docs.html?raw';
 
-const R=['home','app','positions','proof','docs'];
+const R=['home','app','positions','history','proof','docs'];
 const parseHash=()=>{
  const h=location.hash.slice(1);
  if(h.startsWith('inspect/')){
@@ -46,7 +46,8 @@ export default function App({theme, onToggleTheme}){
       <div className="frame"><RatchetChart cfg={cfg} demoKey={demo}/></div></div>
      <div dangerouslySetInnerHTML={{__html:homeHtml}}/></>}
     {route==='app'&&page(['Protect my tokens','Pick a token and a strategy. The chart below shows how it would behave.',<><StrategyBuilder cfg={cfg} setCfg={setCfg} go={go}/><div className="card" style={{marginTop:24}}><RatchetChart cfg={cfg}/></div></>])}
-    {route==='positions'&&page(['My positions','Loaded straight from the vault contract when your wallet is connected. Click any position to inspect Reactive Brain telemetry.',<PositionInspector go={go}/>])}
+    {route==='positions'&&page(['My positions','Loaded straight from the vault contract when your wallet is connected. Click any position to inspect Reactive Brain telemetry.',<PositionInspector go={go} defaultTab="all"/>])}
+    {route==='history'&&page(['Position history','Complete audit ledger of every trailing stop and locked asset for your connected wallet, with CSV export and cross-chain timelines.',<PositionInspector go={go} defaultTab="history"/>])}
     {route==='inspect'&&page(['Position inspector','Live vault state on Base Mainnet paired with Reactive Brain (Chain 1597) telemetry.',<PositionDetailInspector id={inspectId} go={go}/>])}
     {route==='proof'&&page(['Checked on chain','Everything a judge or careful trader needs to verify.',<ProofTable/>])}
     {route==='docs'&&<div dangerouslySetInnerHTML={{__html:docsHtml}}/>}
