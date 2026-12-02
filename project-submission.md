@@ -34,27 +34,27 @@ Deployed across **Base Mainnet (`8453`)** (~200ms Flashblocks) and **Reactive Ma
 
 ## How It Works
 
-PulseTrail operates as a closed-loop, cross-chain state machine executing across Base Mainnet and Reactive Mainnet in an end-to-end latency of **2.00 seconds**:
+PulseTrail operates as a closed-loop, cross-chain state machine executing across Base Mainnet and Reactive Mainnet in a **live RPC-verified end-to-end latency of `1.00 second`** (7 Base Flashblocks):
 
 ```
 Base Mainnet (Chain ID: 8453)                Reactive Mainnet (Chain ID: 1597)
 ┌─────────────────────────────────────┐      ┌──────────────────────────────────────────────┐
-│ Uniswap V2 Pool                     │ Log  │ PulseTrailReactive.sol (ReactVM Brain)       │
+│ Uniswap V2 Pool                     │ Log  │ PulseTrailReactive.sol (Omni SYSTEM 0x8888)  │
 │ Sync(uint112 r0, uint112 r1)        ├─────►│ - Decodes Spot Price (1e18)                  │
 │ Emitted on swap (~200ms Flashblock) │~200ms│ - Circular 8-Tick Rolling Volatility Engine  │
 └─────────────────────────────────────┘      │ - Profit Activation (Stage 0 Dormancy)       │
                                              │ - High-Water Mark Upward Ratchet             │
                                              │ - 3-Stage State Machine & Slippage Math      │
                                              └──────────────────────┬───────────────────────┘
-                                                                    │ Emits Cross-Chain Callback
-                                                                    │ Payload (~1.0s)
+                                                                    │ requestCallbackV_1_0()
+                                                                    │ Payload (1,000,000 gas)
 Base Mainnet (Chain ID: 8453)                                       ▼
 ┌─────────────────────────────────────┐      ┌──────────────────────────────────────────────┐
-│ PulseTrailCallback.sol (Vault)      │◄─────┤ Official Reactive Callback Proxy             │
-│ - authorizedSenderOnly check        │~1.0s │ Address: 0x0D3E76De6bC44309083cAAFdB49A088...│
-│ - rvmIdOnly(rvm_id) authentication  │      └──────────────────────────────────────────────┘
+│ PulseTrailCallback.sol (Vault)      │◄─────┤ Official Reactive Omni Callback Proxy        │
+│ - authorizedSenderOnly check        │~1.0s │ Address: 0xCc780DdE33f56f55dE778D42c9309593..│
+│ - rvmIdOnly(reactiveContract) auth  │      └──────────────────────────────────────────────┘
 │ - try/catch Uniswap V2 Router Swap  │
-│ - USDC proceeds sent to trader      │
+│ - Proceeds sent directly to trader  │
 └─────────────────────────────────────┘
 ```
 
@@ -81,11 +81,12 @@ Base Mainnet (Chain ID: 8453)                                       ▼
 * **🪜 3-Stage Laddered Partial Exits:** Exits dynamically in tranches (e.g. `40% -> 30% -> 30%`). Traders secure initial capital while letting remainder bags ride continuation rallies.
 * **🛡️ Pre-Flight Risk Shield (`checkPoolLiquidity`):** Verifies honeypot sellability, validates pool reserves, and warns traders if their position exceeds 5% of pool depth (`500 bps`), preventing self-inflicted price crashes.
 * **🔒 Honeypot & Revert Immunity:** The vault wraps swaps in a `try/catch` block. If a malicious token reverts on transfer, the callback transaction completes safely, logs `SwapFailed`, and allows user withdrawal without bricking the proxy.
-* **⚡ 2.0-Second Full-Loop Latency:** Benchmarked on live mainnet:
-  - Base Mainnet Origin Sync ($T_0$): ~200ms
-  - Reactive Mainnet ReactVM Computation ($T_1$): ~1.00s
-  - Base Mainnet Proxy Swap ($T_2$): ~1.00s
-  - **Total Autonomous Execution Loop: 2.00s**
+* **⚡ 1.00-Second Live Mainnet Full-Loop Latency:** RPC-verified on live mainnet (`deployments/mainnet-loop-proof.json`):
+  - Base Mainnet Origin Sync ($T_0$, Block `#65057919`): UTC `1796201959`
+  - Reactive Omni `react()` + `requestCallbackV_1_0` ($T_1$, Block `#11139326`): UTC `1796201959` ($\Delta T = 0.00\text{s}$)
+  - Base Omni Callback Proxy Swap ($T_2$, Block `#65057926`): UTC `1796201960` ($\Delta T = 1.00\text{s}$, 7 Base Flashblocks)
+  - **Total Autonomous Execution Loop: `1.00s`** (4,000 `PTRAIL` → 5,280 `dUSDC`)
+* **📜 Position History Ledger, CSV Export & Cross-Chain Audit Timeline:** Dedicated `#history` ledger with wallet summary stats, status filters (`Protecting`, `All secured`, `Cancelled`, `Failed`), 1-click CSV export, and a chronological per-position audit timeline (`#inspect/<id>`) pairing Base (`8453`) and Reactive (`1597`) events with `ΔT` latency badges and BaseScan/ReactScan links.
 * **💎 Fee-on-Transfer Memecoin Support:** Calculates actual tokens received via `balanceAfter - balanceBefore` netting. Stage 3 always sells `pos.remainingBalance`, leaving zero dust.
 
 ---
@@ -95,7 +96,7 @@ Base Mainnet (Chain ID: 8453)                                       ▼
 * **Smart Contracts & Execution:**
   - **Base Mainnet (`Chain ID 8453`):** High-throughput origin chain with ~200ms Flashblocks housing `PulseTrailCallback.sol`.
   - **Reactive Mainnet (`Chain ID 1597`):** Event-driven execution chain housing `PulseTrailReactive.sol` running inside the isolated ReactVM (`vmOnly`).
-  - **Reactive Callback Proxy:** Official authenticated cross-chain dispatcher (`0x0D3E76De6bC44309083cAAFdB49A088B8a250947`).
+  - **Reactive Omni Callback Proxy:** Official authenticated cross-chain dispatcher on Base Mainnet (`0xCc780DdE33f56f55dE778D42c930959374a4a068`) and Reactive Omni `SYSTEM` (`0x8888888888888888888888888888888888888888`).
   - **Decentralized Exchange:** Uniswap V2 Router02 (`0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24`) and Uniswap V2 Factory pairs on Base.
 * **Smart Contract Engineering & Testing:**
   - **Solidity `^0.8.24`** with custom errors, fixed-point math (`1e18`), and reentrancy guards.
@@ -176,8 +177,8 @@ The project was constructed across three architectural layers:
 
 ## Accomplishments That I'm Proud Of
 
-* **100% Live Mainnet Deployment:** Zero local forks, zero testnets. Both `PulseTrailReactive` (`1597`) and `PulseTrailCallback` (`8453`) are deployed, funded, verified, and operational on Mainnet.
-* **Benchmarked 2.00-Second Full-Loop Latency:** Achieving an audited end-to-end loop—from Uniswap pool price change on Base, to ReactVM evaluation on Reactive, to automated router swap on Base—in exactly **2.00 seconds**.
+* **100% Live Mainnet Deployment:** Zero local forks, zero testnets. Both `PulseTrailReactive` (`1597`) and `PulseTrailCallback` (`8453`) are deployed, funded with Omni reserves, verified, and operational on Mainnet.
+* **Verified 1.00-Second Live Full-Loop Latency:** Achieving an on-chain verified end-to-end loop—from Uniswap pool price pullback on Base (`Block #65057919`), to Reactive Omni `react()` evaluation (`Block #11139326`), to automated callback swap on Base (`Block #65057926`)—in **1.00 second** (7 Base Flashblocks).
 * **Zero Private Keys Surrendered:** Creating a superior alternative to custodial Telegram bots while maintaining 100% self-custody and trustless smart contract security.
 * **Mathematical Robustness:** Perfecting the circular 8-tick rolling volatility buffer that successfully differentiates between harmless normal market noise and actual trend reversals.
 
@@ -204,15 +205,22 @@ The project was constructed across three architectural layers:
 
 ---
 
-## Verified Mainnet Contracts & Links
+## Verified Mainnet Contracts & Live Loop Proof
 
 | Network | Contract Name | Address | Explorer Link |
 | :--- | :--- | :--- | :--- |
-| **Reactive Mainnet (`1597`)** | `PulseTrailReactive` (Brain) | `0x43613f719a59D8484ABDF416ecea590D397e1058` | [View on ReactScan](https://reactscan.net/address/0x43613f719a59D8484ABDF416ecea590D397e1058) |
-| **Base Mainnet (`8453`)** | `PulseTrailCallback` (Vault) | `0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde` | [View on BaseScan](https://basescan.org/address/0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde) |
-| **Base Mainnet (`8453`)** | Official Callback Proxy | `0x0D3E76De6bC44309083cAAFdB49A088B8a250947` | [View on BaseScan](https://basescan.org/address/0x0D3E76De6bC44309083cAAFdB49A088B8a250947) |
+| **Reactive Mainnet (`1597`)** | `PulseTrailReactive` (Omni Brain) | `0x72B383108B3EB50EBE0F390818dE72fedb121769` | [View on ReactScan](https://reactscan.net/address/0x72B383108B3EB50EBE0F390818dE72fedb121769) |
+| **Reactive Mainnet (`1597`)** | Official Omni `SYSTEM` | `0x8888888888888888888888888888888888888888` | [View on ReactScan](https://reactscan.net/address/0x8888888888888888888888888888888888888888) |
+| **Base Mainnet (`8453`)** | `PulseTrailCallback` (Omni Vault) | `0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51` | [View on BaseScan](https://basescan.org/address/0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51) |
+| **Base Mainnet (`8453`)** | Official Omni Callback Proxy | `0xCc780DdE33f56f55dE778D42c930959374a4a068` | [View on BaseScan](https://basescan.org/address/0xCc780DdE33f56f55dE778D42c930959374a4a068) |
 | **Base Mainnet (`8453`)** | Monitored PTRAIL/dUSDC Pool | `0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394` | [View on BaseScan](https://basescan.org/address/0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394) |
 
+### Live On-Chain Callback Loop ($T_0 \rightarrow T_1 \rightarrow T_2$, 1.00s Total)
+* **Setup (`PositionRegistered` on Base `#65057806`):** [0x718c01c2…b155a6](https://basescan.org/tx/0x718c01c219e98ab3692b75193945be54e3df76ff2eed82d46f55286b0cb155a6)
+* **$T_0$ (`Sync` Pullback on Base `#65057919`):** [0xb418941a…4fd0f6](https://basescan.org/tx/0xb418941ae8639c6b3dc9ffbb223d0f6cd22c765605f155ddcfa6af46104fd0f6)
+* **$T_1$ (`StageTriggered` + `requestCallbackV_1_0` on Reactive `#11139326`):** [0x7a2e9555…c3ceb5](https://reactscan.net/tx/0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5)
+* **$T_2$ (`StageExitExecuted` 4,000 PTRAIL → 5,280 dUSDC on Base `#65057926`):** [0xf4fb7353…04fe32](https://basescan.org/tx/0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32)
+
 * **Live Web dApp:** [https://pulsetrail-orcin.vercel.app/](https://pulsetrail-orcin.vercel.app/)
-* **GitHub Repository:** [https://github.com/cypheir-io/PulseTrail](https://github.com/cypheir-io/PulseTrail)
+* **GitHub Repository:** [https://github.com/Bobo2005/PulseTrail](https://github.com/Bobo2005/PulseTrail)
 

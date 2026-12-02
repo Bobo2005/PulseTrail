@@ -292,8 +292,14 @@ contract PulseTrailEndToEndTest is Test {
                     if (reactiveLogs[j].topics[0] == callbackSig && uint256(reactiveLogs[j].topics[1]) == 1597) {
                         (, bytes memory payload) = abi.decode(reactiveLogs[j].data, (uint64, bytes));
                         assertEq(
-                            payload,
-                            abi.encodeWithSignature("subscribeToPairCallback(address,address)", address(0), address(customPair))
+                            keccak256(payload),
+                            keccak256(
+                                abi.encodeWithSignature(
+                                    "subscribeToPairCallback(address,address)",
+                                    address(0),
+                                    address(customPair)
+                                )
+                            )
                         );
                         sawAutoSubscribeCallback = true;
                     }

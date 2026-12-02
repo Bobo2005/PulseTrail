@@ -32,13 +32,17 @@ contract MockUniswapV2Router is IUniswapV2Router02 {
         }
     }
 
-    function registerPair(address pair) external {
+    function registerPair(address pair) public {
         require(pair != address(0), "Router: zero pair");
         defaultPair = pair;
         address t0 = IUniswapV2Pair(pair).token0();
         address t1 = IUniswapV2Pair(pair).token1();
         pairs[t0][t1] = pair;
         pairs[t1][t0] = pair;
+    }
+
+    function setPair(address pair) external {
+        registerPair(pair);
     }
 
     function getPair(address tokenA, address tokenB) public view returns (address pair) {

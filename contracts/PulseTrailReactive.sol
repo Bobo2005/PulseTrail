@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import { AbstractReactive } from "./abstract/AbstractReactive.sol";
 import { IReactive, LogRecord } from "./interfaces/IReactive.sol";
+import { ISystemContract } from "./interfaces/ISystemContract.sol";
 import { IPulseTrailReactive } from "./interfaces/IPulseTrailReactive.sol";
 
 /**
@@ -24,8 +25,8 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
     /// @notice Reactive Mainnet chain ID (`1597`) targeted for automated pair subscription callbacks.
     uint256 public constant REACTIVE_CHAIN_ID = 1597;
 
-    /// @notice Callback gas limit (must be >= 100,000 on Reactive Network; 350,000 covers Uniswap V2 Router swaps).
-    uint64 public constant CALLBACK_GAS_LIMIT = 350_000;
+    /// @notice Callback gas limit (1,000,000 covers Reactive Omni Callback Proxy overhead + Uniswap V2 Router swap).
+    uint64 public constant CALLBACK_GAS_LIMIT = 1_000_000;
 
     /// @notice Callback gas limit for automated `subscribeToPairCallback` calls on Reactive Mainnet (`1597`).
     uint64 public constant SUBSCRIBE_CALLBACK_GAS_LIMIT = 150_000;
@@ -322,13 +323,17 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
         // Automatically subscribe to Sync(r0,r1) logs for brand-new custom Base pairs
         if (!_vmTrackedPairs[pair]) {
             _vmTrackedPairs[pair] = true;
-            emit PairAutoSubscriptionRequested(REACTIVE_CHAIN_ID, pair);
-            emit Callback(
-                REACTIVE_CHAIN_ID,
-                address(this),
-                SUBSCRIBE_CALLBACK_GAS_LIMIT,
-                abi.encodeWithSignature("subscribeToPairCallback(address,address)", address(0), pair)
-            );
+            if (!vm && address(service).code.length > 0) {
+                _subscribePair(pair);
+            } else {
+                emit PairAutoSubscriptionRequested(REACTIVE_CHAIN_ID, pair);
+                emit Callback(
+                    REACTIVE_CHAIN_ID,
+                    address(this),
+                    SUBSCRIBE_CALLBACK_GAS_LIMIT,
+                    abi.encodeWithSignature("subscribeToPairCallback(address,address)", address(0), pair)
+                );
+            }
         }
     }
 
@@ -619,6 +624,17 @@ contract PulseTrailReactive is AbstractReactive, IPulseTrailReactive {
         );
 
         emit Callback(originChainId, callbackContract, CALLBACK_GAS_LIMIT, payload);
+
+        if (!vm && address(service).code.length > 0) {
+            service.requestCallbackV_1_0(
+                ISystemContract.CallbackConfiguration_V_1_0({
+                    chainId: originChainId,
+                    recipient: callbackContract,
+                    gasLimit: CALLBACK_GAS_LIMIT,
+                    payload: payload
+                })
+            );
+        }
     }
 
     // -------------------------------------------------------------------------

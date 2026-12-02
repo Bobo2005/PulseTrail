@@ -3,12 +3,12 @@ import {parseAbi} from 'viem';
 const lc=s=>s.toLowerCase();
 export const BASE_ID=8453,REACTIVE_ID=1597;
 export const ADDR={
-  vault:lc('0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde'),          // Base: PulseTrailCallback (vault + executor)
-  callbackProxy:lc('0x0D3E76De6bC44309083cAAFdB49A088B8a250947'),  // Base: official Reactive callback proxy
-  router:lc('0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24'),         // Base: Uniswap V2 router
-  demoPool:lc('0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394'),       // Base: PTRAIL / dUSDC
-  brain:lc('0x43613f719a59D8484ABDF416ecea590D397e1058'),          // Reactive (1597): PulseTrailReactive
-  system:lc('0x0000000000000000000000000000000000fffFfF')          // Reactive (1597): system service
+  vault:lc('0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51'),          // Base (8453): Reactive Omni PulseTrailCallback (vault + executor)
+  callbackProxy:lc('0xCc780DdE33f56f55dE778D42c930959374a4a068'),  // Base (8453): Official Reactive Omni Callback Proxy
+  router:lc('0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24'),         // Base (8453): Uniswap V2 router
+  demoPool:lc('0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394'),       // Base (8453): PTRAIL / dUSDC demo pool
+  brain:lc('0x72B383108B3EB50EBE0F390818dE72fedb121769'),          // Reactive (1597): Reactive Omni PulseTrailReactive
+  system:lc('0x8888888888888888888888888888888888888888')          // Reactive (1597): Official Reactive Omni SYSTEM contract
 };
 export const CALLBACK_ABI=parseAbi([
  "function checkPoolLiquidity(address pair, address tokenIn, uint256 amountIn) external view returns (bool isHealthy, uint256 positionShareBps, uint256 spotPrice1e18, uint256 reserveIn, uint256 reserveOut)",
@@ -61,16 +61,16 @@ export const PRESETS={
  moon:{name:'Risk-free moonbag',blurb:'Starts at +30% with the default 8/6/5% buffers.',act:.30,trails:[.08,.06,.05]}
 };
 export const TXS=[
- {n:'Deploy Base Vault',net:'Base',block:55615818,act:'Deploy PulseTrailCallback (vault)',hash:'0xf57bc7b7168ebd2189896ff165b0504e56f921b75f24570189b23190758210ef'},
- {n:'Cover Vault Debt',net:'Base',block:55615818,act:'coverDebt() initial gas funding',hash:'0x67ae3bf0e1cee5cca6306421f88cbdcbde333fcc6218a075b3f9d809b1a7d623'},
- {n:'Deploy Reactive Brain',net:'Reactive',block:8787939,act:'Deploy PulseTrailReactive (brain)',hash:'0xf84a5e6e37529b14d4b187f40f96c7942523272be50372814c47dea293314ae0'},
- {n:'Subscribe to Pair',net:'Reactive',block:8787939,act:'Subscribe Sync logs & coverDebt()',hash:'0x1d5bf1a2740c379e2632c261cda7b78197a17e7a4d6db199b320b4d4ba292320'},
- {n:'Deploy Monitored Pool',net:'Base',block:55615818,act:'Deploy PTRAIL / dUSDC Pool',hash:'0x02954c92ef09dac0abc6f2632d12e5194b7e449ee61b9717b6e7ee8d555016d3'}
+ {n:'Deploy Omni Base Vault',net:'Base',block:65055146,act:'Deploy PulseTrailCallback (Omni Proxy 0xCc78...068)',hash:'0x5501bdddbdc0eba221c0cb94713a19c7c28b0449a2d621a7f2e79ec65bcce4c8'},
+ {n:'Fund Base Proxy Reserves',net:'Base',block:65055153,act:'depositTo(vault) 0.0005 ETH callback reserve',hash:'0xf5fff3d88776e5d2231f7bf2b471324a9982c3d074a0da5022d285af8f20e9a5'},
+ {n:'Deploy Omni Reactive Brain',net:'Reactive',block:11139276,act:'Deploy PulseTrailReactive (Omni SYSTEM 0x8888...8888)',hash:'0x529e1ac5916d9f20c94f288a2f8b5c29e82c4d8f30f52a2d6ee41aeb29cace92'},
+ {n:'Fund Reactive Reserves',net:'Reactive',block:11139279,act:'depositTo(brain) 0.5 REACT system reserve',hash:'0xca213dada2d790ad3c60cca24d31443e07bd760571769acccfc57b5289ba08ea'},
+ {n:'Authorize Omni Brain',net:'Base',block:65057770,act:'setAuthorizedReactive(0x72B3...1769) on Base Vault',hash:'0x34b3d38edef0142aee23f8d1870db377b3c9c56ae88bd92d58261f08f9d4b109'}
 ];
 
 export const LOOP_BENCHMARK=[
- {step:'0. Setup & Escrow',chain:'Base Mainnet (8453)',event:'PositionRegistered (posId 1)',timing:'T₀ - 12s',latency:'Baseline',status:'Verified Benchmark'},
- {step:'1. Origin Pullback (T₀)',chain:'Base Mainnet (8453)',event:'Sync ($1.50 → $1.32 dip)',timing:'T₀ (0.0s)',latency:'Trigger Tick',status:'Verified Benchmark'},
- {step:'2. ReactVM Brain (T₁)',chain:'Reactive Mainnet (1597)',event:'StageTriggered → Callback(350k gas)',timing:'T₀ + 1.0s',latency:'ΔT = 1.00s',status:'Verified Benchmark'},
- {step:'3. Destination Swap (T₂)',chain:'Base Mainnet (8453)',event:'executeStageExit (40% sold to USDC)',timing:'T₀ + 2.0s',latency:'ΔT = 1.00s (Total: 2.0s)',status:'Verified Benchmark'}
+ {step:'0. Setup & Escrow',net:'Base',chain:'Base Mainnet (8453)',event:'PositionRegistered (posId 2 · entry $1.00 · act $1.15)',block:65057806,timing:'T₀ - 23s',latency:'Baseline',hash:'0x718c01c219e98ab3692b75193945be54e3df76ff2eed82d46f55286b0cb155a6',status:'Confirmed On-Chain'},
+ {step:'1. Origin Pullback (T₀)',net:'Base',chain:'Base Mainnet (8453)',event:'Sync ($1.50 HWM → $1.32 dip, -12%)',block:65057919,timing:'T₀ (0.0s)',latency:'Trigger Tick',hash:'0xb418941ae8639c6b3dc9ffbb223d0f6cd22c765605f155ddcfa6af46104fd0f6',status:'Confirmed On-Chain'},
+ {step:'2. Reactive Omni Brain (T₁)',net:'Reactive',chain:'Reactive Mainnet (1597)',event:'StageTriggered(stage=1) + requestCallbackV_1_0(1M gas)',block:11139326,timing:'T₀ + 0.0s',latency:'ΔT = 0.00s (same sec)',hash:'0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5',status:'Confirmed On-Chain'},
+ {step:'3. Destination Swap (T₂)',net:'Base',chain:'Base Mainnet (8453)',event:'StageExitExecuted (4,000 PTRAIL → 5,280 dUSDC)',block:65057926,timing:'T₀ + 1.0s',latency:'ΔT = 1.00s (Total: 1.0s)',hash:'0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32',status:'Confirmed On-Chain'}
 ];

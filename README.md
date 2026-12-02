@@ -27,13 +27,14 @@ Traditional automated stop-loss tools fail traders in three distinct ways:
 
 PulseTrail is completely deployed and functional on **Mainnet**. No testnets or local forks.
 
-### 1.1 Deployed Mainnet Contracts
+### 1.1 Deployed Mainnet Contracts (Reactive Omni)
 
 | Network | Role | Chain ID | Contract Name | Canonical Address | Explorer Link |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **Reactive Mainnet** | Reactive Brain | `1597` | `PulseTrailReactive` | `0x43613f719a59D8484ABDF416ecea590D397e1058` | [View on ReactScan](https://reactscan.net/address/0x43613f719a59D8484ABDF416ecea590D397e1058) |
-| **Base Mainnet** | Origin Vault & Executor | `8453` | `PulseTrailCallback` | `0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde` | [View on BaseScan](https://basescan.org/address/0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde) |
-| **Base Mainnet** | Callback Proxy | `8453` | Official Reactive Proxy | `0x0D3E76De6bC44309083cAAFdB49A088B8a250947` | [View on BaseScan](https://basescan.org/address/0x0D3E76De6bC44309083cAAFdB49A088B8a250947) |
+| **Reactive Mainnet** | Reactive Omni Brain | `1597` | `PulseTrailReactive` | `0x72B383108B3EB50EBE0F390818dE72fedb121769` | [View on ReactScan](https://reactscan.net/address/0x72B383108B3EB50EBE0F390818dE72fedb121769) |
+| **Reactive Mainnet** | Official Omni System | `1597` | Reactive Omni `SYSTEM` | `0x8888888888888888888888888888888888888888` | [View on ReactScan](https://reactscan.net/address/0x8888888888888888888888888888888888888888) |
+| **Base Mainnet** | Origin Vault & Executor | `8453` | `PulseTrailCallback` | `0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51` | [View on BaseScan](https://basescan.org/address/0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51) |
+| **Base Mainnet** | Official Omni Proxy | `8453` | Reactive Omni Callback Proxy | `0xCc780DdE33f56f55dE778D42c930959374a4a068` | [View on BaseScan](https://basescan.org/address/0xCc780DdE33f56f55dE778D42c930959374a4a068) |
 | **Base Mainnet** | Monitored Pair | `8453` | PTRAIL / dUSDC Pool | `0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394` | [View on BaseScan](https://basescan.org/address/0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394) |
 
 ---
@@ -52,23 +53,19 @@ Base Mainnet (8453)                Reactive Mainnet (1597)               Base Ma
 └──────────────────────────┘              └──────────────────────────────────┘                   └──────────────────────────┘
 ```
 
-#### Verified Mainnet Deployment & Wiring Transactions
+#### Verified Live Mainnet End-to-End Protection Loop ($T_0 \rightarrow T_1 \rightarrow T_2$)
 
-| Step | Chain | Action | Block # | Transaction Hash | Explorer Link |
-| :--- | :--- | :--- | :---: | :--- | :--- |
-| **Deploy Base Vault** | Base (`8453`) | Deploy `PulseTrailCallback` | `55615818` | `0xf57bc7b7168ebd2189896ff165b0504e56f921b75f24570189b23190758210ef` | [BaseScan](https://basescan.org/tx/0xf57bc7b7168ebd2189896ff165b0504e56f921b75f24570189b23190758210ef) |
-| **Fund Vault Debt** | Base (`8453`) | `coverDebt()` initial gas reserve | `55615818` | `0x67ae3bf0e1cee5cca6306421f88cbdcbde333fcc6218a075b3f9d809b1a7d623` | [BaseScan](https://basescan.org/tx/0x67ae3bf0e1cee5cca6306421f88cbdcbde333fcc6218a075b3f9d809b1a7d623) |
-| **Deploy Demo Token** | Base (`8453`) | Deploy `MockERC20` (`PTRAIL`) | `55615818` | `0xbf56b3984fb19258dfdecbf30a0f3bd959bbaa88fc5f37570e18f55abb59d1e1` | [BaseScan](https://basescan.org/tx/0xbf56b3984fb19258dfdecbf30a0f3bd959bbaa88fc5f37570e18f55abb59d1e1) |
-| **Deploy Demo Pool** | Base (`8453`) | Deploy `PTRAIL / dUSDC` Pair | `55615818` | `0x02954c92ef09dac0abc6f2632d12e5194b7e449ee61b9717b6e7ee8d555016d3` | [BaseScan](https://basescan.org/tx/0x02954c92ef09dac0abc6f2632d12e5194b7e449ee61b9717b6e7ee8d555016d3) |
-| **Deploy Reactive Brain** | Reactive (`1597`) | Deploy `PulseTrailReactive` | `8787939` | `0xf84a5e6e37529b14d4b187f40f96c7942523272be50372814c47dea293314ae0` | [ReactScan](https://reactscan.net/tx/0xf84a5e6e37529b14d4b187f40f96c7942523272be50372814c47dea293314ae0) |
-| **Subscribe & Fund** | Reactive (`1597`) | Subscribe `Sync` logs & `coverDebt()` | `8787939` | `0x1d5bf1a2740c379e2632c261cda7b78197a17e7a4d6db199b320b4d4ba292320` | [ReactScan](https://reactscan.net/tx/0x1d5bf1a2740c379e2632c261cda7b78197a17e7a4d6db199b320b4d4ba292320) |
+| Phase | Chain | Event / Action | Block # | UTC Timestamp | Transaction Hash | Explorer Link |
+| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| **Setup** | Base (`8453`) | `PositionRegistered(posId=2, entry=$1.00, act=$1.15)` | `65057806` | `1796201936` | `0x718c01c219e98ab3692b75193945be54e3df76ff2eed82d46f55286b0cb155a6` | [BaseScan](https://basescan.org/tx/0x718c01c219e98ab3692b75193945be54e3df76ff2eed82d46f55286b0cb155a6) |
+| **$T_0$: Origin Pullback** | Base (`8453`) | `Sync(r0, r1)` (`$1.50` HWM → `$1.32`, `-12%`) | `65057919` | `1796201959` | `0xb418941ae8639c6b3dc9ffbb223d0f6cd22c765605f155ddcfa6af46104fd0f6` | [BaseScan](https://basescan.org/tx/0xb418941ae8639c6b3dc9ffbb223d0f6cd22c765605f155ddcfa6af46104fd0f6) |
+| **$T_1$: Reactive Omni** | Reactive (`1597`) | `react()` → `StageTriggered(stage=1)` + `requestCallbackV_1_0` | `11139326` | `1796201959` | `0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5` | [ReactScan](https://reactscan.net/tx/0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5) |
+| **$T_2$: Callback Swap** | Base (`8453`) | `StageExitExecuted` (**4,000 PTRAIL → 5,280 dUSDC**) | `65057926` | `1796201960` | `0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32` | [BaseScan](https://basescan.org/tx/0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32) |
 
-> **Note on `PTRAIL` vs `PulseTrailReactive` address:** Because both `MockERC20` (`PTRAIL`) on Base (`8453`) and `PulseTrailReactive` on Reactive (`1597`) were deployed at wallet nonce `0`, both deterministically share `0x43613f719a59D8484ABDF416ecea590D397e1058` on their respective chains.
-
-#### Simulated Full-Loop Latency Benchmark (`npm run loop:mainnet -- --dry-run` / E2E Harness)
-- **Detection & Reaction Latency ($\Delta T_{\text{react}} = T_1 - T_0$):** **`~1.00 second`** (Reactive Network block cadence)
-- **Callback Delivery Latency ($\Delta T_{\text{callback}} = T_2 - T_1$):** **`~1.00–2.00 seconds`** (Base 2s block cadence)
-- **Total Autonomous End-to-End Protection Loop ($\Delta T_{\text{total}} = T_2 - T_0$):** **`~2.00–3.00 seconds`** *(Run `npm run loop:mainnet` with a funded `PRIVATE_KEY` in `.env` to record live $T_0 \rightarrow T_1 \rightarrow T_2$ callback tx hashes on-chain.)*
+#### Live Measured Mainnet Latency Proof (`npm run verify:latency` → `doc/latency-benchmark.md`)
+- **Detection & Reaction Latency ($\Delta T_{\text{react}} = T_1 - T_0$):** **`0.00 seconds`** (same UTC second on Reactive Omni `1597`)
+- **Callback Delivery Latency ($\Delta T_{\text{callback}} = T_2 - T_1$):** **`1.00 second`** (7 Base Flashblocks)
+- **Total Autonomous End-to-End Protection Loop ($\Delta T_{\text{total}} = T_2 - T_0$):** **`1.00 second`** (verified directly from BaseScan & ReactScan block timestamps in [deployments/mainnet-loop-proof.json](deployments/mainnet-loop-proof.json)).
 
 ---
 

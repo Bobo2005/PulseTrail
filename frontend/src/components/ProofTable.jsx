@@ -1,11 +1,12 @@
 import {ADDR, TXS, LOOP_BENCHMARK} from '../config/contracts.js';
 
 const CHECKSUM = {
-  vault: '0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde',
-  callbackProxy: '0x0D3E76De6bC44309083cAAFdB49A088B8a250947',
+  vault: '0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51',
+  callbackProxy: '0xCc780DdE33f56f55dE778D42c930959374a4a068',
   router: '0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24',
   demoPool: '0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394',
-  brain: '0x43613f719a59D8484ABDF416ecea590D397e1058'
+  brain: '0x72B383108B3EB50EBE0F390818dE72fedb121769',
+  system: '0x8888888888888888888888888888888888888888'
 };
 
 const txExplorer = (net, hash) =>
@@ -27,8 +28,8 @@ export default function ProofTable() {
     <div>
       <div className="g3">
         <div className="card">
-          <b className="px">2.0s</b>
-          <p className="small">Base to Reactive and back (1s each way)</p>
+          <b className="px">1.0s</b>
+          <p className="small">Live measured Base → Reactive Omni → Base swap (7 Base blocks)</p>
         </div>
         <div className="card">
           <b className="px">0.00%</b>
@@ -114,9 +115,9 @@ export default function ProofTable() {
       </div>
 
       <h3 style={{ margin: '28px 0 12px' }}>
-        Benchmarked Cross-Chain Protection Loop (T₀ → T₁ → T₂){' '}
+        Verified Live Cross-Chain Protection Loop (T₀ → T₁ → T₂){' '}
         <span className="small" style={{ fontWeight: 'normal', color: 'var(--mut)' }}>
-          (Measured 2.0s Latency Benchmark)
+          (Live Mainnet · 1.00s Measured End-to-End)
         </span>
       </h3>
       <div className="tw">
@@ -126,29 +127,38 @@ export default function ProofTable() {
               <th>Phase</th>
               <th>Network</th>
               <th>Action / Event</th>
-              <th>Timestamp Offset</th>
+              <th>Block</th>
               <th>Measured Latency</th>
-              <th>Status</th>
+              <th>Transaction Proof</th>
             </tr>
           </thead>
           <tbody>
             {LOOP_BENCHMARK.map((b, idx) => (
               <tr key={idx}>
                 <td>{b.step}</td>
-                <td>{b.chain}</td>
+                <td><span className="pill" style={{padding:'2px 8px', fontSize:11}}>{b.net}</span></td>
                 <td><code>{b.event}</code></td>
-                <td className="mono small">{b.timing}</td>
+                <td className="mono small">#{b.block.toLocaleString()}</td>
                 <td className="mono small" style={{ color: 'var(--accent-pulse, #00f59b)', fontWeight: 'bold' }}>
                   {b.latency}
                 </td>
-                <td className="small">{b.status}</td>
+                <td className="mono small">
+                  <a
+                    href={txExplorer(b.net, b.hash)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: 'inherit', textDecoration: 'underline' }}
+                  >
+                    {b.hash.slice(0, 10)}…{b.hash.slice(-6)} ↗
+                  </a>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="small" style={{ marginTop: '10px', color: 'var(--mut)' }}>
-        ℹ️ <strong>Latency Proof Details:</strong> Detection &amp; reaction latency: 1.00s (Base ~200ms Flashblocks → ReactVM 1.0s blocks). Callback delivery latency: 1.00s. Total cross-chain protection loop: 2.00s. Recorded in <code>deployments/mainnet-loop-proof.json</code> and documented in <code>doc/latency-benchmark.md</code>.
+        ℹ️ <strong>Live Mainnet Latency Proof:</strong> Origin Sync (Block <code>#65057919</code>, UTC <code>1796201959</code>) → Reactive Omni <code>react()</code> (Block <code>#11139326</code>, UTC <code>1796201959</code>, ΔT = 0.00s) → Base Omni Proxy Swap (Block <code>#65057926</code>, UTC <code>1796201960</code>, ΔT = 1.00s total). Recorded in <code>deployments/mainnet-loop-proof.json</code> and <code>doc/latency-benchmark.md</code>.
       </p>
     </div>
   );

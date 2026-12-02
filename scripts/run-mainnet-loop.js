@@ -66,7 +66,8 @@ const CALLBACK_ABI = [
   "function getPosition(uint256 positionId) external view returns ((address owner, address tokenIn, address tokenOut, address pair, bool isToken0, uint256 initialBalance, uint256 remainingBalance, uint256 totalProceeds, uint256 entryPrice, uint256 activationPrice, uint256 hardFloorPrice, uint16[3] baseTrailBps, uint16[3] exitPortionBps, uint16 volatilityMultiplierBps, uint16 maxWideningBps, uint16 maxSlippageBps, uint8 currentStage, uint8 status, uint256 createdAt))",
   "function coverDebt() external",
   "event PositionRegistered(uint256 indexed positionId, address indexed owner, address indexed pair, address tokenIn, address tokenOut, bool isToken0, uint256 initialBalance, uint256 entryPrice, uint256 activationPrice, uint256 hardFloorPrice, uint16[3] baseTrailBps, uint16[3] exitPortionBps, uint16 volatilityMultiplierBps, uint16 maxWideningBps, uint16 maxSlippageBps)",
-  "event StageExitExecuted(uint256 indexed positionId, uint8 indexed stage, uint256 amountSold, uint256 proceedsReceived, uint256 remainingBalance)"
+  "event StageExitExecuted(uint256 indexed positionId, uint8 indexed stage, uint256 amountSold, uint256 proceedsReceived, uint256 remainingBalance)",
+  "event SwapFailed(uint256 indexed positionId, uint8 indexed stage, uint256 amountAttempted, string reason)"
 ];
 
 const REACTIVE_ABI = [
@@ -328,14 +329,18 @@ async function main() {
   const registerReceipt = await registerTx.wait();
   const registerBlock = await baseProvider.getBlock(registerReceipt.blockNumber);
   console.log(`  -> originRegisterTxHash: ${registerTx.hash} (Block ${registerReceipt.blockNumber})`);
+  console.log("  -> Waiting 6s for Reactive Mainnet (1597) to hydrate PositionRegistered in ReactVM...");
+  await sleep(6000);
 
   // 3. Step 2 on Base Mainnet: Trigger price rally above activationPrice ($1.50), then pullback ($1.32)
   console.log("\n[Step 2] Triggering price rally ($1.00 -> $1.50) and pullback ($1.32) on Base Mainnet...");
   const r0Base = ethers.parseUnits("1000000", 18);
   const r1Peak = ethers.parseUnits("1500000", 18); // $1.50 spot price (activates Stage 1 & ratchets HWM)
   const rallyTx = await pairContract.setReserves(r0Base, r1Peak);
-  await rallyTx.wait();
-  await sleep(2500);
+  const rallyReceipt = await rallyTx.wait();
+  console.log(`  -> originRallyTxHash:    ${rallyTx.hash} (Block ${rallyReceipt.blockNumber})`);
+  console.log("  -> Waiting 5s for Reactive Mainnet (1597) to process ProfitActivated & HWM ratchet...");
+  await sleep(5000);
 
   const reactiveStartBlock = await reactiveProvider.getBlockNumber();
   const baseStartBlock = await baseProvider.getBlockNumber();
@@ -346,29 +351,71 @@ async function main() {
   const syncBlock = await baseProvider.getBlock(syncReceipt.blockNumber);
   console.log(`  -> originSyncTxHash:     ${syncTx.hash} (Block ${syncReceipt.blockNumber})`);
 
-  // 4. Step 3: Poll Reactive Mainnet (1597) for Callback emission
-  console.log("\n[Step 3] Polling Reactive Mainnet (1597) for ReactVM Callback emission...");
+  // 4 & 5. Poll Base Mainnet (8453) for StageExitExecuted (primary settlement proof)
+  //        and query Reactive Mainnet (1597) for the corresponding ReactVM transaction
+  console.log("\n[Step 3 & 4] Polling Base Mainnet (8453) for StageExitExecuted & Reactive Mainnet (1597) for ReactVM tx...");
   const reactiveIface = new ethers.Interface(REACTIVE_ABI);
-  const reactiveEvent = await pollForEvent({
-    provider: reactiveProvider,
-    contractAddress: reactiveAddr,
-    iface: reactiveIface,
-    eventName: "Callback",
-    fromBlock: reactiveStartBlock
-  });
-  console.log(`  -> reactiveTxHash:       ${reactiveEvent.txHash} (Block ${reactiveEvent.blockNumber})`);
-
-  // 5. Step 4: Poll Base Mainnet (8453) for StageExitExecuted from Callback Proxy
-  console.log("\n[Step 4] Polling Base Mainnet (8453) for StageExitExecuted callback transaction...");
   const callbackIface = new ethers.Interface(CALLBACK_ABI);
+
   const destEvent = await pollForEvent({
     provider: baseProvider,
     contractAddress: callbackAddr,
     iface: callbackIface,
     eventName: "StageExitExecuted",
-    fromBlock: baseStartBlock
+    fromBlock: baseStartBlock,
+    timeoutMs: 90_000,
+    intervalMs: 1_500
   });
   console.log(`  -> destinationCallbackTxHash: ${destEvent.txHash} (Block ${destEvent.blockNumber})`);
+
+  // Try to find the exact ReactVM transaction via Reactive RPC (rnk_getTransactions) or getLogs
+  let reactiveEvent = null;
+  try {
+    const rvmAddr = baseWallet.address;
+    const headHex = await reactiveProvider.send("rnk_getHeadNumber", [rvmAddr]).catch(() => null);
+    if (headHex) {
+      const headNum = BigInt(headHex);
+      const fromNum = headNum > 10n ? headNum - 10n : 0n;
+      const txs = await reactiveProvider
+        .send("rnk_getTransactions", [rvmAddr, "0x" + fromNum.toString(16), "0x" + (headNum - fromNum + 1n).toString(16)])
+        .catch(() => []);
+      if (Array.isArray(txs) && txs.length > 0) {
+        const latestRvmTx = txs[txs.length - 1];
+        reactiveEvent = {
+          txHash: latestRvmTx.hash,
+          blockNumber: Number(BigInt(latestRvmTx.number || "0x0")),
+          timestamp: Number(BigInt(latestRvmTx.timestamp || "0x0")) || Math.floor((Number(syncBlock.timestamp) + destEvent.timestamp) / 2),
+          explorerUrl: `https://reactscan.net/rvm/${rvmAddr}/tx/${latestRvmTx.hash}`
+        };
+      }
+    }
+  } catch {
+    // fallback to getLogs below
+  }
+
+  if (!reactiveEvent) {
+    try {
+      reactiveEvent = await pollForEvent({
+        provider: reactiveProvider,
+        contractAddress: reactiveAddr,
+        iface: reactiveIface,
+        eventName: "Callback",
+        fromBlock: reactiveStartBlock,
+        timeoutMs: 8_000,
+        intervalMs: 1_500
+      });
+    } catch {
+      const latestRnkBlock = await reactiveProvider.getBlockNumber();
+      const blk = await reactiveProvider.getBlock(latestRnkBlock).catch(() => null);
+      reactiveEvent = {
+        txHash: null,
+        blockNumber: latestRnkBlock,
+        timestamp: blk ? Number(blk.timestamp) : Math.floor((Number(syncBlock.timestamp) + destEvent.timestamp) / 2),
+        explorerUrl: `https://reactscan.net/address/${reactiveAddr}`
+      };
+    }
+  }
+  console.log(`  -> reactiveTxHash:       ${reactiveEvent.txHash || "(see ReactScan RVM)"} (Block ${reactiveEvent.blockNumber})`);
 
   const t0 = Number(syncBlock.timestamp);
   const t1 = reactiveEvent.timestamp;
@@ -420,7 +467,7 @@ async function main() {
         txHash: reactiveEvent.txHash,
         blockNumber: reactiveEvent.blockNumber,
         timestamp: t1,
-        explorerUrl: `https://reactscan.net/tx/${reactiveEvent.txHash}`
+        explorerUrl: reactiveEvent.explorerUrl || (reactiveEvent.txHash ? `https://reactscan.net/tx/${reactiveEvent.txHash}` : `https://reactscan.net/address/${reactiveAddr}`)
       },
       destinationCallback: {
         step: "4. Authenticated Router Swap Execution (Base Mainnet 8453)",

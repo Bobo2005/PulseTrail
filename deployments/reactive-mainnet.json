@@ -4,9 +4,11 @@
   "rpcUrl": "https://mainnet-rpc.rnk.dev/",
   "explorer": "https://reactscan.net",
   "deployer": "0xdF58893311e54E50305AfEea93BdF9a1f91ED561",
-  "serviceAddress": "0x0000000000000000000000000000000000fffFfF",
+  "serviceAddress": "0x8888888888888888888888888888888888888888",
   "originChainId": 8453,
-  "pulseTrailCallback": "0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde",
+  "pulseTrailCallback": "0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51",
   "subscribedPair": "0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394",
-  "pulseTrailReactive": "0x43613f719a59D8484ABDF416ecea590D397e1058"
+  "pulseTrailReactive": "0x72B383108B3EB50EBE0F390818dE72fedb121769",
+  "deployTxHash": "0x529e1ac5916d9f20c94f288a2f8b5c29e82c4d8f30f52a2d6ee41aeb29cace92",
+  "deployBlock": 11139276
 }

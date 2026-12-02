@@ -3,8 +3,8 @@ import {usePublicClient} from 'wagmi';
 import {createPublicClient, defineChain, formatUnits, http, parseAbiItem} from 'viem';
 import {ADDR, BASE_ID, REACTIVE_ID} from '../config/contracts.js';
 
-const BASE_DEPLOY_BLOCK = 55615818n;
-const REACTIVE_DEPLOY_BLOCK = 8787939n;
+const BASE_DEPLOY_BLOCK = 65055146n;
+const REACTIVE_DEPLOY_BLOCK = 11139276n;
 const BASE_CHUNK_SIZE = 9000n;
 const REACTIVE_CHUNK_SIZE = 9000n;
 const MAX_CHUNKS_PER_PASS = 6;

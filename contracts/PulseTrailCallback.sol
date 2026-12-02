@@ -113,6 +113,18 @@ contract PulseTrailCallback is AbstractCallback, IPulseTrailCallback {
         uniswapRouter = IUniswapV2Router02(_uniswapRouter);
     }
 
+    /**
+     * @notice Updates the authorized Reactive contract sender (`rvm_id`) checked by `rvmIdOnly`.
+     *         On Reactive Omni, the destination Callback Proxy overwrites the first payload address
+     *         with the originating Reactive contract address.
+     */
+    function setAuthorizedReactive(address _reactiveContract) external onlyOwner {
+        if (_reactiveContract == address(0)) {
+            revert InvalidAddress();
+        }
+        rvm_id = _reactiveContract;
+    }
+
     // -------------------------------------------------------------------------
     // Pre-Flight Risk Shield Views (Liquidity Depth & Dry-Run Simulation)
     // -------------------------------------------------------------------------

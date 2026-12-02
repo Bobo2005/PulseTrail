@@ -15,13 +15,13 @@ import { PulseTrailReactive } from "../contracts/PulseTrailReactive.sol";
  */
 contract DeployReactiveMainnet is Script {
     uint256 public constant DEFAULT_ORIGIN_CHAIN_ID = 8453;
-    address public constant REACTIVE_SERVICE_ADDR = 0x0000000000000000000000000000000000fffFfF;
+    address public constant REACTIVE_SERVICE_ADDR = 0x8888888888888888888888888888888888888888;
 
     // Canonical Base Mainnet Uniswap V2 preset pairs (WETH/USDC, BRETT, DEGEN, TOSHI)
     address public constant PRESET_WETH_USDC_PAIR = 0x88A43bbDF9D098eEC7bCEda4e2494615dfD9bB9C;
-    address public constant PRESET_BRETT_PAIR = 0x9866E533A89f3BfC9E66F4c8567A0499C67885b5;
-    address public constant PRESET_DEGEN_PAIR = 0xC9034c3E7F10f545EB41eFa8c71510B7f88A3B29;
-    address public constant PRESET_TOSHI_PAIR = 0x51E2a2f8f748184d0E621d960f2A4620b72C41a7;
+    address public constant PRESET_BRETT_PAIR = 0x9866e533A89F3BfC9e66f4C8567a0499C67885b5;
+    address public constant PRESET_DEGEN_PAIR = 0xc9034c3E7F10f545EB41EFA8C71510B7f88a3b29;
+    address public constant PRESET_TOSHI_PAIR = 0x51e2a2F8f748184D0E621d960F2a4620B72c41a7;
 
     function run() external {
         uint256 deployerPrivateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");

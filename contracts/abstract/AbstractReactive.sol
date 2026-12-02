@@ -15,8 +15,8 @@ abstract contract AbstractReactive is IReactive, AbstractPayer {
     /// @notice Wildcard topic/address filter constant for Reactive Network subscriptions.
     uint256 internal constant REACTIVE_IGNORE = 0xa65f96fc951c35ead38878e0f0b7a3c744a6f5ccc1476b313353ce31712313ad;
 
-    /// @notice Canonical Reactive Network System Subscription Service address (`0x0000000000000000000000000000000000fffFfF`).
-    ISystemContract internal constant SERVICE_ADDR = ISystemContract(payable(0x0000000000000000000000000000000000fffFfF));
+    /// @notice Canonical Reactive Omni System Contract address (`0x8888888888888888888888888888888888888888`).
+    ISystemContract internal constant SERVICE_ADDR = ISystemContract(payable(0x8888888888888888888888888888888888888888));
 
     /// @notice True when executing inside an isolated ReactVM instance; false on the public Reactive Network.
     bool internal vm;
@@ -38,10 +38,10 @@ abstract contract AbstractReactive is IReactive, AbstractPayer {
     }
 
     /**
-     * @notice Restricts function execution to the isolated ReactVM context (`vm`).
+     * @notice Restricts `react()` to Reactive Omni SYSTEM (`0x8888...8888`) on-chain, or local test VM (`vm == true`).
      */
     modifier vmOnly() {
-        if (!vm) {
+        if (!vm && msg.sender != address(SERVICE_ADDR)) {
             revert VmOnly();
         }
         _;
@@ -63,7 +63,7 @@ abstract contract AbstractReactive is IReactive, AbstractPayer {
         uint256 size;
         // solhint-disable-next-line no-inline-assembly
         assembly {
-            size := extcodesize(0x0000000000000000000000000000000000fffFfF)
+            size := extcodesize(0x8888888888888888888888888888888888888888)
         }
         vm = size == 0;
     }

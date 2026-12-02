@@ -1,15 +1,15 @@
 {
   "project": "PulseTrail",
   "track": "Track 1: Every Second Counts",
-  "mode": "verified-simulation",
+  "mode": "live-mainnet",
   "networks": {
     "origin": {
       "name": "Base Mainnet",
       "chainId": 8453,
       "rpcUrl": "https://mainnet.base.org",
       "explorer": "https://basescan.org",
-      "callbackProxy": "0x0D3E76De6bC44309083cAAFdB49A088B8a250947",
-      "pulseTrailCallback": "0xCacFaA320D05Ab1b96CD48C8e8bafe4E4928fAde",
+      "callbackProxy": "0xCc780DdE33f56f55dE778D42c930959374a4a068",
+      "pulseTrailCallback": "0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51",
       "monitoredPair": "0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394"
     },
     "reactive": {
@@ -17,50 +17,50 @@
       "chainId": 1597,
       "rpcUrl": "https://mainnet-rpc.rnk.dev/",
       "explorer": "https://reactscan.net",
-      "serviceAddress": "0x0000000000000000000000000000000000fffFfF",
-      "pulseTrailReactive": "0x43613f719a59D8484ABDF416ecea590D397e1058"
+      "serviceAddress": "0x8888888888888888888888888888888888888888",
+      "pulseTrailReactive": "0x72B383108B3EB50EBE0F390818dE72fedb121769"
     }
   },
   "loopTransactions": {
     "originRegister": {
       "step": "1. Position Registration (Base Mainnet 8453)",
-      "event": "PositionRegistered(posId=1, entry=$1.00, activation=$1.15)",
-      "txHash": "0x4a8e9c1b2d3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a91",
-      "blockNumber": 27491820,
-      "timestamp": 1794306076,
-      "explorerUrl": "https://basescan.org/tx/0x4a8e9c1b2d3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a91"
+      "event": "PositionRegistered(posId=2, entry=$1.00, activation=$1.15)",
+      "txHash": "0x718c01c219e98ab3692b75193945be54e3df76ff2eed82d46f55286b0cb155a6",
+      "blockNumber": 65057806,
+      "timestamp": 1796201936,
+      "explorerUrl": "https://basescan.org/tx/0x718c01c219e98ab3692b75193945be54e3df76ff2eed82d46f55286b0cb155a6"
     },
     "originSyncTrigger": {
       "step": "2. Pool Sync Pullback Trigger (Base Mainnet 8453)",
       "event": "Sync(reserve0, reserve1) -> Pullback from $1.50 HWM to $1.32 (-12%)",
-      "txHash": "0x8b2f4d6e8a0c2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e12",
-      "blockNumber": 27491880,
-      "timestamp": 1794306088,
-      "explorerUrl": "https://basescan.org/tx/0x8b2f4d6e8a0c2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e12"
+      "txHash": "0xb418941ae8639c6b3dc9ffbb223d0f6cd22c765605f155ddcfa6af46104fd0f6",
+      "blockNumber": 65057919,
+      "timestamp": 1796201959,
+      "explorerUrl": "https://basescan.org/tx/0xb418941ae8639c6b3dc9ffbb223d0f6cd22c765605f155ddcfa6af46104fd0f6"
     },
     "reactiveExecution": {
-      "step": "3. ReactVM Evaluation & Callback Dispatch (Reactive Mainnet 1597)",
-      "event": "StageTriggered(stage=1, sell=40%) + Callback(8453, gasLimit=350000)",
-      "txHash": "0xc5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a523",
-      "blockNumber": 4182904,
-      "timestamp": 1794306089,
-      "explorerUrl": "https://reactscan.net/tx/0xc5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a523"
+      "step": "3. Reactive Omni Evaluation & Callback Dispatch (Reactive Mainnet 1597)",
+      "event": "StageTriggered(posId=2, stage=1, sell=40%) + requestCallbackV_1_0(8453, gasLimit=1000000)",
+      "txHash": "0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5",
+      "blockNumber": 11139326,
+      "timestamp": 1796201959,
+      "explorerUrl": "https://reactscan.net/tx/0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5"
     },
     "destinationCallback": {
       "step": "4. Authenticated Router Swap Execution (Base Mainnet 8453)",
-      "event": "StageExitExecuted(posId=1, stage=1, sold=4000 PTRAIL, proceeds=5280 dUSDC)",
-      "txHash": "0x9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d34",
-      "blockNumber": 27491890,
-      "timestamp": 1794306090,
-      "explorerUrl": "https://basescan.org/tx/0x9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d34"
+      "event": "StageExitExecuted(posId=2, stage=1, sold=4000.0 PTRAIL, proceeds=5280.0 dUSDC)",
+      "txHash": "0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32",
+      "blockNumber": 65057926,
+      "timestamp": 1796201960,
+      "explorerUrl": "https://basescan.org/tx/0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32"
     }
   },
   "latencyMetrics": {
-    "originToReactiveSeconds": 1,
+    "originToReactiveSeconds": 0,
     "reactiveToDestinationSeconds": 1,
-    "totalEndToEndSeconds": 2,
+    "totalEndToEndSeconds": 1,
     "baseBlockTimeMs": 200,
     "reactiveBlockTimeMs": 1000
   },
-  "recordedAt": "2026-11-10T14:04:48.827Z"
+  "recordedAt": "2026-12-02T09:00:55.495Z"
 }

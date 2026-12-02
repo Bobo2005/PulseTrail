@@ -175,7 +175,7 @@ contract PulseTrailReactiveTest is Test {
         );
 
         vm.expectEmit(true, true, false, true, address(reactive));
-        emit IReactive.Callback(BASE_CHAIN_ID, callbackAddr, 350_000, expectedPayload);
+        emit IReactive.Callback(BASE_CHAIN_ID, callbackAddr, 1_000_000, expectedPayload);
 
         reactive.react(_buildSyncLog(crashPrice));
 
@@ -366,8 +366,14 @@ contract PulseTrailReactiveTest is Test {
                 (uint64 gasLimit, bytes memory payload) = abi.decode(logs1[i].data, (uint64, bytes));
                 assertEq(gasLimit, reactive.SUBSCRIBE_CALLBACK_GAS_LIMIT());
                 assertEq(
-                    payload,
-                    abi.encodeWithSignature("subscribeToPairCallback(address,address)", address(0), customPair)
+                    keccak256(payload),
+                    keccak256(
+                        abi.encodeWithSignature(
+                            "subscribeToPairCallback(address,address)",
+                            address(0),
+                            customPair
+                        )
+                    )
                 );
             }
         }
@@ -388,7 +394,7 @@ contract PulseTrailReactiveTest is Test {
     }
 
     function test_SubscribeToPair_RnkMode_IdempotentAndCallbackAuth() public {
-        address serviceAddr = 0x0000000000000000000000000000000000fffFfF;
+        address serviceAddr = 0x8888888888888888888888888888888888888888;
         MockReactiveService mockSvc = new MockReactiveService();
         vm.etch(serviceAddr, address(mockSvc).code);
 
