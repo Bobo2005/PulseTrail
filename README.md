@@ -62,10 +62,11 @@ Base Mainnet (8453)                Reactive Mainnet (1597)               Base Ma
 | **$T_1$: Reactive Omni** | Reactive (`1597`) | `react()` → `StageTriggered(stage=1)` + `requestCallbackV_1_0` | `11139326` | `1796201959` | `0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5` | [ReactScan](https://reactscan.net/tx/0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5) |
 | **$T_2$: Callback Swap** | Base (`8453`) | `StageExitExecuted` (**4,000 PTRAIL → 5,280 dUSDC**) | `65057926` | `1796201960` | `0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32` | [BaseScan](https://basescan.org/tx/0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32) |
 
-#### Live Measured Mainnet Latency Proof (`npm run verify:latency` → `doc/latency-benchmark.md`)
+#### Live Measured Mainnet Latency Proof & Measurement Methodology (`npm run verify:latency` → `doc/latency-benchmark.md`)
 - **Detection & Reaction Latency ($\Delta T_{\text{react}} = T_1 - T_0$):** **`0.00 seconds`** (same UTC second on Reactive Omni `1597`)
 - **Callback Delivery Latency ($\Delta T_{\text{callback}} = T_2 - T_1$):** **`1.00 second`** (7 Base Flashblocks)
 - **Total Autonomous End-to-End Protection Loop ($\Delta T_{\text{total}} = T_2 - T_0$):** **`1.00 second`** (verified directly from BaseScan & ReactScan block timestamps in [deployments/mainnet-loop-proof.json](deployments/mainnet-loop-proof.json)).
+- **How We Measured It:** `scripts/verify-latency.js` fetches the confirmed transaction receipts directly from Base Mainnet (`https://mainnet.base.org`) and Reactive Mainnet (`https://mainnet-rpc.rnk.dev/`), reads each block's on-chain `block.timestamp` ($T_0$ = Base `Sync` block `#65057919` @ `1796201959`, $T_1$ = Reactive `react()` block `#11139326` @ `1796201959`, $T_2$ = Base `StageExitExecuted` block `#65057926` @ `1796201960`), and computes $\Delta T_{\text{react}} = T_1 - T_0$, $\Delta T_{\text{callback}} = T_2 - T_1$, and $\Delta T_{\text{total}} = T_2 - T_0$ with zero off-chain clock estimates.
 
 ---
 
@@ -89,7 +90,7 @@ flowchart TD
         HWMRatchet -->|No| PullbackCheck{"Pullback >= Effective Trail?\n(Base Trail + Volatility Addon)"}
         
         PullbackCheck -->|No| Hold["Continue Tracking"]
-        PullbackCheck -->|Yes| TriggerExit["Atomic Balance Deduction & Stage Advance\nEmit Callback(8453, callbackAddr, 350000, payload)"]
+        PullbackCheck -->|Yes| TriggerExit["Atomic Balance Deduction & Stage Advance\nrequestCallbackV_1_0(8453, callbackAddr, 1000000, payload)"]
     end
 ```
 
@@ -114,7 +115,7 @@ Unlike basic stop-loss demos that fail in production conditions, PulseTrail is s
 | **Fee-on-Transfer Memecoins** | 5% transfer taxes cause balance mismatches; selling `100` tokens when only `95` arrived causes router reverts. | `createPosition` measures exact net tokens received via `balanceAfter - balanceBefore`. Stage 3 always sells `pos.remainingBalance`, guaranteeing zero rounding errors or stuck dust. |
 | **Price Gaps & Flash Crashes** | A whale dump skips a static trigger price and causes massive slippage or zero-value fills. | Every callback enforces `minAmountOut` computed dynamically at the trigger tick. If a flash crash breaches the user's max slippage tolerance, the swap reverts safely, and the user's tokens remain unliquidated in escrow. |
 | **Thin Pool Reserves (High Price Impact)** | Selling a large position into low liquidity crashes the market by 20%+. | `checkPoolLiquidity()` evaluates reserve ratios during pre-flight. If position size exceeds 5% of reserves (`500 bps`), the contract emits `LiquidityWarning`, and the UI recommends 3-stage scaling (`40/30/30`). |
-| **Unauthorized Callback Spoofing** | Attackers forge callbacks to force-sell positions at manipulated prices. | Destination execution enforces `authorizedSenderOnly` (must be Base Callback Proxy `0x0D3E76...`) and `rvmIdOnly` (validates the deployer address injected into the first 32 bytes of the payload). |
+| **Unauthorized Callback Spoofing** | Attackers forge callbacks to force-sell positions at manipulated prices. | Destination execution enforces `authorizedSenderOnly` (must be Base Omni Callback Proxy `0xCc780D...068`) and `rvmIdOnly` (validates the originating Reactive contract address `0x72B383...1769` injected into the first 32 bytes of the payload). |
 | **Gas / Protocol Debt Exhaustion** | Contracts run out of native tokens and enter a blocklisted state. | Both contracts inherit `AbstractPayer` and implement `coverDebt()` and `pay()` for automated fee settlement. |
 
 ---
@@ -228,7 +229,7 @@ When a trader creates a position on **any arbitrary Base Mainnet Uniswap V2 pair
 
 ```bash
 # Optional manual operator pre-subscription on PulseTrailReactive (Chain 1597)
-cast send 0x43613f719a59D8484ABDF416ecea590D397e1058 \
+cast send 0x72B383108B3EB50EBE0F390818dE72fedb121769 \
   "subscribeToPair(address)" <BASE_PAIR_ADDRESS> \
   --rpc-url https://mainnet-rpc.rnk.dev/ \
   --private-key $PRIVATE_KEY
@@ -317,7 +318,7 @@ PulseTrail/
 
 | Criterion | Evaluation Standard | How PulseTrail Achieves 5/5 |
 | :--- | :--- | :--- |
-| **1. Execution (Pass/Fail Gate)** | *"Does it run? We want to see the reactive transactions and the callbacks they trigger on-chain."* | **Deployed on Mainnet:** Verified on **Base Mainnet (`8453`)** and **Reactive Mainnet (`1597`)**. Complete on-chain proof documented with live transaction hashes, block numbers, and a 2.0-second measured latency loop. |
+| **1. Execution (Pass/Fail Gate)** | *"Does it run? We want to see the reactive transactions and the callbacks they trigger on-chain."* | **Deployed on Mainnet:** Verified on **Base Mainnet (`8453`)** and **Reactive Mainnet (`1597`)**. Complete on-chain proof documented with live transaction hashes, block numbers, and a `1.00-second` measured latency loop. |
 | **2. Integration** | *"Does the reactive contract do real work, or is it bolted on?"* | **Real Stateful Math on ReactVM:** The reactive contract isn't an event relayer—it maintains an on-chain 8-tick circular volatility ring buffer, calculates adaptive trail widening, dynamically ratchets the High-Water Mark, and manages a 4-stage state machine atomically. |
 | **3. Usefulness** | *"Does it solve a problem real users have?"* | **Solves Premature Shakeouts & Honeypots:** Introduces Profit-Activated Trailing, Volatility Adaptation, Multi-Stage Laddering, Honeypot `try/catch` immunity, exact Fee-on-Transfer balance accounting, and pre-flight pool liquidity depth checks. |
 | **4. Craft** | *"Readable code, a working demo, and documentation someone else could follow."* | **Production-Quality Code & Tooling:** 100% NatSpec documentation, modular interfaces, comprehensive Foundry unit/fuzz/E2E test suite, interactive CLI tool, institutional Web3 terminal UI with Canvas visualizer, and full reproduction instructions. |

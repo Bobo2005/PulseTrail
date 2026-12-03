@@ -10,7 +10,7 @@
 | Component | Network | Chain ID | Address | Explorer Link |
 | :--- | :--- | :---: | :--- | :--- |
 | **PulseTrailCallback (Vault & Executor)** | Base Mainnet | `8453` | `0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51` | [View on BaseScan](https://basescan.org/address/0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51) |
-| **Official Reactive Callback Proxy** | Base Mainnet | `8453` | `0x0D3E76De6bC44309083cAAFdB49A088B8a250947` | [View on BaseScan](https://basescan.org/address/0x0D3E76De6bC44309083cAAFdB49A088B8a250947) |
+| **Official Reactive Omni Callback Proxy** | Base Mainnet | `8453` | `0xCc780DdE33f56f55dE778D42c930959374a4a068` | [View on BaseScan](https://basescan.org/address/0xCc780DdE33f56f55dE778D42c930959374a4a068) |
 | **Monitored Uniswap V2 Pair** | Base Mainnet | `8453` | `0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394` | [View on BaseScan](https://basescan.org/address/0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394) |
 | **PulseTrailReactive (State Machine Brain)** | Reactive Mainnet | `1597` | `0x72B383108B3EB50EBE0F390818dE72fedb121769` | [View on Reactscan](https://reactscan.net/address/0x72B383108B3EB50EBE0F390818dE72fedb121769) |
 
@@ -32,7 +32,7 @@
 | Segment | Formula | Measured Latency | Architectural Driver |
 | :--- | :---: | :---: | :--- |
 | **Detection & Reaction Latency** | $\Delta T_{\text{react}} = T_1 - T_0$ | **`0.00 s`** | Base Mainnet ~200ms block emission $\rightarrow$ Reactive Mainnet ~1.0s ReactVM execution |
-| **Callback Delivery Latency** | $\Delta T_{\text{callback}} = T_2 - T_1$ | **`1.00 s`** | Reactive Mainnet `Callback` relay $\rightarrow$ Base Callback Proxy (`0x0D3E76...0947`) execution |
+| **Callback Delivery Latency** | $\Delta T_{\text{callback}} = T_2 - T_1$ | **`1.00 s`** | Reactive Omni `requestCallbackV_1_0` relay $\rightarrow$ Base Omni Callback Proxy (`0xCc780D...a068`) execution |
 | **Total End-to-End Protection Loop** | $\Delta T_{\text{total}} = T_2 - T_0$ | **`1.00 s`** | Complete autonomous protection from pool `Sync` breach to USDC proceeds in trader wallet |
 
 ---

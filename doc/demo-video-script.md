@@ -81,5 +81,5 @@
   1. `frontend/index.html` (PulseTrail Telemetry Terminal)
   2. `basescan.org/address/0x7A4c9E2f5B8d1a3C6E9f0B2d4A6c8E0F1a3B5c7D` (PulseTrailCallback)
   3. `reactscan.net/address/0x3F8b2D5e9A1c4E7f0B3d6A9c2E5f8B1d4A7c0E3F` (PulseTrailReactive)
-  4. `basescan.org/address/0x0D3E76De6bC44309083cAAFdB49A088B8a250947` (Base Callback Proxy)
+  4. `basescan.org/address/0xCc780DdE33f56f55dE778D42c930959374a4a068` (Base Omni Callback Proxy)
 

@@ -65,7 +65,7 @@ Base Mainnet (Chain ID: 8453)                                       ▼
    - **Stage 0 (Dormant):** If price is below activation profit (e.g. `+15%`), the trail remains dormant, allowing initial consolidation.
    - **Stage 1–3 (Active):** Once activated, new peak prices ratchet the High-Water Mark (HWM) upward. The circular 8-tick rolling volatility buffer calculates mean absolute percentage change, adding dynamic wiggle room to the base trail.
 4. **Trigger & Execution ($T_0 \rightarrow T_1 \rightarrow T_2$):** When price retraces past the volatility-adjusted stop threshold:
-   - The ReactVM deducts the tranche balance atomically, updates stage, and emits an authenticated `Callback(8453, callbackContract, 350000, payload)`.
+   - The Reactive Omni brain deducts the tranche balance atomically, updates stage, and dispatches `SYSTEM.requestCallbackV_1_0(8453, callbackContract, 1000000, payload)`.
    - The Reactive Callback Proxy delivers the payload on Base Mainnet.
    - `PulseTrailCallback.sol` executes a slippage-bounded swap through Uniswap V2 Router, delivering USDC directly into the trader's wallet.
 
@@ -86,6 +86,7 @@ Base Mainnet (Chain ID: 8453)                                       ▼
   - Reactive Omni `react()` + `requestCallbackV_1_0` ($T_1$, Block `#11139326`): UTC `1796201959` ($\Delta T = 0.00\text{s}$)
   - Base Omni Callback Proxy Swap ($T_2$, Block `#65057926`): UTC `1796201960` ($\Delta T = 1.00\text{s}$, 7 Base Flashblocks)
   - **Total Autonomous Execution Loop: `1.00s`** (4,000 `PTRAIL` → 5,280 `dUSDC`)
+  - **How We Measured It:** `scripts/verify-latency.js` reads each confirmed transaction receipt directly from Base Mainnet (`8453`) and Reactive Mainnet (`1597`) RPCs, extracts the on-chain `block.timestamp` for $T_0$, $T_1$, and $T_2$, and computes exact timestamp deltas ($\Delta T_{\text{total}} = T_2 - T_0 = 1796201960 - 1796201959 = 1.00\text{s}$).
 * **📜 Position History Ledger, CSV Export & Cross-Chain Audit Timeline:** Dedicated `#history` ledger with wallet summary stats, status filters (`Protecting`, `All secured`, `Cancelled`, `Failed`), 1-click CSV export, and a chronological per-position audit timeline (`#inspect/<id>`) pairing Base (`8453`) and Reactive (`1597`) events with `ΔT` latency badges and BaseScan/ReactScan links.
 * **💎 Fee-on-Transfer Memecoin Support:** Calculates actual tokens received via `balanceAfter - balanceBefore` netting. Stage 3 always sells `pos.remainingBalance`, leaving zero dust.
 
