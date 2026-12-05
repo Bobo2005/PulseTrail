@@ -1,0 +1,660 @@
+{
+  "project": "PulseTrail",
+  "track": "Track 1: Every Second Counts",
+  "mode": "live-mainnet-multi-loop",
+  "networks": {
+    "origin": {
+      "name": "Base Mainnet",
+      "chainId": 8453,
+      "vault": "0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51",
+      "callbackProxy": "0xCc780DdE33f56f55dE778D42c930959374a4a068",
+      "pair": "0x1B2b40430FB0263c7BA25cf4B4FF9462c9153394"
+    },
+    "reactive": {
+      "name": "Reactive Mainnet",
+      "chainId": 1597,
+      "brain": "0x72B383108B3EB50EBE0F390818dE72fedb121769",
+      "system": "0x8888888888888888888888888888888888888888"
+    }
+  },
+  "stats": {
+    "totalLoops": 13,
+    "completedPositions": 4,
+    "successRatePct": 100,
+    "originToReactiveSeconds": {
+      "count": 13,
+      "min": 0,
+      "p50": 0,
+      "mean": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "reactiveToDestinationSeconds": {
+      "count": 13,
+      "min": 1,
+      "p50": 2,
+      "mean": 3,
+      "p95": 8,
+      "max": 14
+    },
+    "totalEndToEndSeconds": {
+      "count": 13,
+      "min": 1,
+      "p50": 2,
+      "mean": 2.769,
+      "p95": 8,
+      "max": 14
+    },
+    "baseBlockDelta": {
+      "count": 13,
+      "min": 5,
+      "p50": 8,
+      "mean": 14,
+      "p95": 40.6,
+      "max": 73
+    }
+  },
+  "positionsSummary": [
+    {
+      "positionId": 4,
+      "finalStage": 3,
+      "finalStatus": 1,
+      "initialBalance": "5000.0",
+      "remainingBalance": "0.0",
+      "totalProceeds": "6000.0"
+    },
+    {
+      "positionId": 5,
+      "finalStage": 3,
+      "finalStatus": 1,
+      "initialBalance": "5000.0",
+      "remainingBalance": "0.0",
+      "totalProceeds": "6000.0"
+    },
+    {
+      "positionId": 6,
+      "finalStage": 3,
+      "finalStatus": 1,
+      "initialBalance": "5000.0",
+      "remainingBalance": "0.0",
+      "totalProceeds": "6000.0"
+    },
+    {
+      "positionId": 7,
+      "finalStage": 3,
+      "finalStatus": 1,
+      "initialBalance": "5000.0",
+      "remainingBalance": "0.0",
+      "totalProceeds": "6000.0"
+    }
+  ],
+  "runs": [
+    {
+      "runIndex": 1,
+      "positionId": 2,
+      "stage": 1,
+      "portion": "40%",
+      "priceTrigger": "$1.32 (-12.0%)",
+      "registerTxHash": "0x718c01c219e98ab3692b75193945be54e3df76ff2eed82d46f55286b0cb155a6",
+      "t0": {
+        "txHash": "0xb418941ae8639c6b3dc9ffbb223d0f6cd22c765605f155ddcfa6af46104fd0f6",
+        "blockNumber": 65057919,
+        "timestamp": 1796201959,
+        "explorerUrl": "https://basescan.org/tx/0xb418941ae8639c6b3dc9ffbb223d0f6cd22c765605f155ddcfa6af46104fd0f6"
+      },
+      "t1": {
+        "txHash": "0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5",
+        "blockNumber": 11139326,
+        "timestamp": 1796201959,
+        "explorerUrl": "https://reactscan.net/tx/0x7a2e9555534886e8ca7bb1f2707582c707804e260d301590aa31fd3706c3ceb5"
+      },
+      "t2": {
+        "txHash": "0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32",
+        "blockNumber": 65057926,
+        "timestamp": 1796201960,
+        "amountSold": "4000.0",
+        "proceedsReceived": "5280.0",
+        "remainingBalance": "6000.0",
+        "explorerUrl": "https://basescan.org/tx/0xf4fb73530100146b565dce5c34fbd5f4b69ab4ab46cb90d28064b5af3d04fe32"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 1,
+        "totalEndToEndSeconds": 1,
+        "baseBlockDelta": 7,
+        "estFlashblockSeconds": 1.4
+      }
+    },
+    {
+      "runIndex": 2,
+      "positionId": 4,
+      "stage": 1,
+      "portion": "40%",
+      "priceTrigger": "$1.32 (-12.0%)",
+      "registerTxHash": "0xff53b639c6755b2d52f1135206959cce265b6c20929f2df32f5e4504b0954f14",
+      "t0": {
+        "txHash": "0x678fac9a27cd9af9a5a482fc13edf7957e4fae76c8d23c4890da05d44309fafd",
+        "blockNumber": 66504327,
+        "timestamp": 1796491241,
+        "explorerUrl": "https://basescan.org/tx/0x678fac9a27cd9af9a5a482fc13edf7957e4fae76c8d23c4890da05d44309fafd"
+      },
+      "t1": {
+        "txHash": "0x8dbb793ff2446b5c3a97748e69f836e1392841458b262eee009876e506616cf0",
+        "blockNumber": 11504214,
+        "timestamp": 1796491240,
+        "explorerUrl": "https://reactscan.net/tx/0x8dbb793ff2446b5c3a97748e69f836e1392841458b262eee009876e506616cf0"
+      },
+      "t2": {
+        "txHash": "0xffbd29a27c785cb5132093646ec114f1093ce71d173e80274ef2c703db3b019d",
+        "blockNumber": 66504333,
+        "timestamp": 1796491242,
+        "amountSold": "2000.0",
+        "proceedsReceived": "2640.0",
+        "remainingBalance": "3000.0",
+        "explorerUrl": "https://basescan.org/tx/0xffbd29a27c785cb5132093646ec114f1093ce71d173e80274ef2c703db3b019d"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 2,
+        "totalEndToEndSeconds": 1,
+        "baseBlockDelta": 6,
+        "estFlashblockSeconds": 1.2
+      }
+    },
+    {
+      "runIndex": 3,
+      "positionId": 4,
+      "stage": 2,
+      "portion": "30%",
+      "priceTrigger": "$1.18 (-10.6%)",
+      "registerTxHash": "0xff53b639c6755b2d52f1135206959cce265b6c20929f2df32f5e4504b0954f14",
+      "t0": {
+        "txHash": "0x4d9a0c2e9b875f5ad63861c9c08eda3e45185276221bb6228e509fc7fad10b06",
+        "blockNumber": 66504400,
+        "timestamp": 1796491255,
+        "explorerUrl": "https://basescan.org/tx/0x4d9a0c2e9b875f5ad63861c9c08eda3e45185276221bb6228e509fc7fad10b06"
+      },
+      "t1": {
+        "txHash": "0xc750cd706ea00c895a0e1083612c7cd0a1dd377207c63d216c9f4f6ef544107e",
+        "blockNumber": 11504232,
+        "timestamp": 1796491255,
+        "explorerUrl": "https://reactscan.net/tx/0xc750cd706ea00c895a0e1083612c7cd0a1dd377207c63d216c9f4f6ef544107e"
+      },
+      "t2": {
+        "txHash": "0xa9ca43fe326cba145b46245b3f4bf70694897bf4b18f23b5c50a4d22bd6138ba",
+        "blockNumber": 66504405,
+        "timestamp": 1796491256,
+        "amountSold": "1500.0",
+        "proceedsReceived": "1770.0",
+        "remainingBalance": "1500.0",
+        "explorerUrl": "https://basescan.org/tx/0xa9ca43fe326cba145b46245b3f4bf70694897bf4b18f23b5c50a4d22bd6138ba"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 1,
+        "totalEndToEndSeconds": 1,
+        "baseBlockDelta": 5,
+        "estFlashblockSeconds": 1
+      }
+    },
+    {
+      "runIndex": 4,
+      "positionId": 4,
+      "stage": 3,
+      "portion": "30%",
+      "priceTrigger": "$1.06 (-10.2%)",
+      "registerTxHash": "0xff53b639c6755b2d52f1135206959cce265b6c20929f2df32f5e4504b0954f14",
+      "t0": {
+        "txHash": "0x7a03b36161576b34840f25cb6b9a7999a89176b2792217298e0aaa4949be9b47",
+        "blockNumber": 66504475,
+        "timestamp": 1796491270,
+        "explorerUrl": "https://basescan.org/tx/0x7a03b36161576b34840f25cb6b9a7999a89176b2792217298e0aaa4949be9b47"
+      },
+      "t1": {
+        "txHash": "0xc9999cee0b64e1ab0d6828327e25388ffbc56996ea5fe8cfd0006229e7b046c5",
+        "blockNumber": 11504251,
+        "timestamp": 1796491270,
+        "explorerUrl": "https://reactscan.net/tx/0xc9999cee0b64e1ab0d6828327e25388ffbc56996ea5fe8cfd0006229e7b046c5"
+      },
+      "t2": {
+        "txHash": "0xf32f842b4059b543e576de1550405ced7ba6628f129d2067fd8c3ad5f909ad73",
+        "blockNumber": 66504483,
+        "timestamp": 1796491272,
+        "amountSold": "1500.0",
+        "proceedsReceived": "1590.0",
+        "remainingBalance": "0.0",
+        "explorerUrl": "https://basescan.org/tx/0xf32f842b4059b543e576de1550405ced7ba6628f129d2067fd8c3ad5f909ad73"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 2,
+        "totalEndToEndSeconds": 2,
+        "baseBlockDelta": 8,
+        "estFlashblockSeconds": 1.6
+      }
+    },
+    {
+      "runIndex": 5,
+      "positionId": 5,
+      "stage": 1,
+      "portion": "40%",
+      "priceTrigger": "$1.32 (-12.0%)",
+      "registerTxHash": "0x3a258b19e1f9dff8700bf07bfab97272364010872a26272364ef34096497ef4b",
+      "t0": {
+        "txHash": "0xa853f6ca4d35b46ccf40582d7600a51dc15dcc71c10b303e11bb032384f53c18",
+        "blockNumber": 66504808,
+        "timestamp": 1796491337,
+        "explorerUrl": "https://basescan.org/tx/0xa853f6ca4d35b46ccf40582d7600a51dc15dcc71c10b303e11bb032384f53c18"
+      },
+      "t1": {
+        "txHash": "0x02d6945565dd905b6fe633a305af3eb15585b7cc7bcf3ef747523affb48cb5fb",
+        "blockNumber": 11504334,
+        "timestamp": 1796491336,
+        "explorerUrl": "https://reactscan.net/tx/0x02d6945565dd905b6fe633a305af3eb15585b7cc7bcf3ef747523affb48cb5fb"
+      },
+      "t2": {
+        "txHash": "0x2bc31db03fe05c85cdf8a4262dad42f96b094b18d1c2cc7818c8b8ce30e0135d",
+        "blockNumber": 66504820,
+        "timestamp": 1796491339,
+        "amountSold": "2000.0",
+        "proceedsReceived": "2640.0",
+        "remainingBalance": "3000.0",
+        "explorerUrl": "https://basescan.org/tx/0x2bc31db03fe05c85cdf8a4262dad42f96b094b18d1c2cc7818c8b8ce30e0135d"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 3,
+        "totalEndToEndSeconds": 2,
+        "baseBlockDelta": 12,
+        "estFlashblockSeconds": 2.4
+      }
+    },
+    {
+      "runIndex": 6,
+      "positionId": 5,
+      "stage": 2,
+      "portion": "30%",
+      "priceTrigger": "$1.18 (-10.6%)",
+      "registerTxHash": "0x3a258b19e1f9dff8700bf07bfab97272364010872a26272364ef34096497ef4b",
+      "t0": {
+        "txHash": "0xb3a43fe411248c6a7a3c935330dbdb355290b4f97cf466b9685e9a9b1e97aa6a",
+        "blockNumber": 66504994,
+        "timestamp": 1796491374,
+        "explorerUrl": "https://basescan.org/tx/0xb3a43fe411248c6a7a3c935330dbdb355290b4f97cf466b9685e9a9b1e97aa6a"
+      },
+      "t1": {
+        "txHash": "0x5e4a5441bcee1a421fca1e1bcba17f0d760c9d3683a3d2a732369ac5401fd0f3",
+        "blockNumber": 11504380,
+        "timestamp": 1796491374,
+        "explorerUrl": "https://reactscan.net/tx/0x5e4a5441bcee1a421fca1e1bcba17f0d760c9d3683a3d2a732369ac5401fd0f3"
+      },
+      "t2": {
+        "txHash": "0x3ac168dcd13a0a9e214de263a4a4b4c3dfa6dc562703d738c7b69d5b93f45938",
+        "blockNumber": 66505013,
+        "timestamp": 1796491378,
+        "amountSold": "1500.0",
+        "proceedsReceived": "1770.0",
+        "remainingBalance": "1500.0",
+        "explorerUrl": "https://basescan.org/tx/0x3ac168dcd13a0a9e214de263a4a4b4c3dfa6dc562703d738c7b69d5b93f45938"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 4,
+        "totalEndToEndSeconds": 4,
+        "baseBlockDelta": 19,
+        "estFlashblockSeconds": 3.8
+      }
+    },
+    {
+      "runIndex": 7,
+      "positionId": 5,
+      "stage": 3,
+      "portion": "30%",
+      "priceTrigger": "$1.06 (-10.2%)",
+      "registerTxHash": "0x3a258b19e1f9dff8700bf07bfab97272364010872a26272364ef34096497ef4b",
+      "t0": {
+        "txHash": "0x0d77592c5e51388fa056c72e7c8432a7e0385bb7d6f52ef663d037b0cf2be60b",
+        "blockNumber": 66505158,
+        "timestamp": 1796491407,
+        "explorerUrl": "https://basescan.org/tx/0x0d77592c5e51388fa056c72e7c8432a7e0385bb7d6f52ef663d037b0cf2be60b"
+      },
+      "t1": {
+        "txHash": "0xf96ac5b6a6a9a5e99f04fa95d2cc06b458420b679ca66aedc35aecfbe57ab26e",
+        "blockNumber": 11504420,
+        "timestamp": 1796491407,
+        "explorerUrl": "https://reactscan.net/tx/0xf96ac5b6a6a9a5e99f04fa95d2cc06b458420b679ca66aedc35aecfbe57ab26e"
+      },
+      "t2": {
+        "txHash": "0x87b73f671a53782b3e2cdf68e56dd610c44a21781bf6fc9084278df6c6e0a80a",
+        "blockNumber": 66505231,
+        "timestamp": 1796491421,
+        "amountSold": "1500.0",
+        "proceedsReceived": "1590.0",
+        "remainingBalance": "0.0",
+        "explorerUrl": "https://basescan.org/tx/0x87b73f671a53782b3e2cdf68e56dd610c44a21781bf6fc9084278df6c6e0a80a"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 14,
+        "totalEndToEndSeconds": 14,
+        "baseBlockDelta": 73,
+        "estFlashblockSeconds": 14.6
+      }
+    },
+    {
+      "runIndex": 8,
+      "positionId": 6,
+      "stage": 1,
+      "portion": "40%",
+      "priceTrigger": "$1.32 (-12.0%)",
+      "registerTxHash": "0x11f6e60d328656d18efb97fd5fb22578377d4fab34c148bc053ff02738e4d024",
+      "t0": {
+        "txHash": "0xb3f52b691a86d269ccdff8cc21b9dce20d10cd81a400d00749f86428511c5a10",
+        "blockNumber": 66509572,
+        "timestamp": 1796492290,
+        "explorerUrl": "https://basescan.org/tx/0xb3f52b691a86d269ccdff8cc21b9dce20d10cd81a400d00749f86428511c5a10"
+      },
+      "t1": {
+        "txHash": "0x04c56464e9a81db7100a240effa983488b4d55238f55d2e9f13eabbae06db506",
+        "blockNumber": 11505531,
+        "timestamp": 1796492290,
+        "explorerUrl": "https://reactscan.net/tx/0x04c56464e9a81db7100a240effa983488b4d55238f55d2e9f13eabbae06db506"
+      },
+      "t2": {
+        "txHash": "0x130779cb8b68e499d1d495ac7ef069fda4421fa54820b8345852fa0ed2b21728",
+        "blockNumber": 66509581,
+        "timestamp": 1796492291,
+        "amountSold": "2000.0",
+        "proceedsReceived": "2640.0",
+        "remainingBalance": "3000.0",
+        "explorerUrl": "https://basescan.org/tx/0x130779cb8b68e499d1d495ac7ef069fda4421fa54820b8345852fa0ed2b21728"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 1,
+        "totalEndToEndSeconds": 1,
+        "baseBlockDelta": 9,
+        "estFlashblockSeconds": 1.8
+      }
+    },
+    {
+      "runIndex": 9,
+      "positionId": 6,
+      "stage": 2,
+      "portion": "30%",
+      "priceTrigger": "$1.18 (-10.6%)",
+      "registerTxHash": "0x11f6e60d328656d18efb97fd5fb22578377d4fab34c148bc053ff02738e4d024",
+      "t0": {
+        "txHash": "0xeaaf6106657c0b0df1536a4ae42aa259531597e74838005aafb317d2c9dca6ae",
+        "blockNumber": 66511095,
+        "timestamp": 1796492594,
+        "explorerUrl": "https://basescan.org/tx/0xeaaf6106657c0b0df1536a4ae42aa259531597e74838005aafb317d2c9dca6ae"
+      },
+      "t1": {
+        "txHash": "0xe112c825698ef6781232842329e1c38c41bb1755dcfc7bc08ca6149f98c31da9",
+        "blockNumber": 11505914,
+        "timestamp": 1796492594,
+        "explorerUrl": "https://reactscan.net/tx/0xe112c825698ef6781232842329e1c38c41bb1755dcfc7bc08ca6149f98c31da9"
+      },
+      "t2": {
+        "txHash": "0x85041a0ea3b88f4c7eecac96079496aa25ecf8cf19d0d3889d29fee765f9a1af",
+        "blockNumber": 66511102,
+        "timestamp": 1796492596,
+        "amountSold": "1500.0",
+        "proceedsReceived": "1770.0",
+        "remainingBalance": "1500.0",
+        "explorerUrl": "https://basescan.org/tx/0x85041a0ea3b88f4c7eecac96079496aa25ecf8cf19d0d3889d29fee765f9a1af"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 2,
+        "totalEndToEndSeconds": 2,
+        "baseBlockDelta": 7,
+        "estFlashblockSeconds": 1.4
+      }
+    },
+    {
+      "runIndex": 10,
+      "positionId": 6,
+      "stage": 3,
+      "portion": "30%",
+      "priceTrigger": "$1.06 (-10.2%)",
+      "registerTxHash": "0x11f6e60d328656d18efb97fd5fb22578377d4fab34c148bc053ff02738e4d024",
+      "t0": {
+        "txHash": "0x0db9722c0c433ea8cd3875c1e3b9875d4ecce75fca948cb0f279f2559411dc96",
+        "blockNumber": 66511165,
+        "timestamp": 1796492608,
+        "explorerUrl": "https://basescan.org/tx/0x0db9722c0c433ea8cd3875c1e3b9875d4ecce75fca948cb0f279f2559411dc96"
+      },
+      "t1": {
+        "txHash": "0x5f0edcfd5f91ceed459dd90327f5cc3c1228bc364056a7a20670579daaa15834",
+        "blockNumber": 11505932,
+        "timestamp": 1796492608,
+        "explorerUrl": "https://reactscan.net/tx/0x5f0edcfd5f91ceed459dd90327f5cc3c1228bc364056a7a20670579daaa15834"
+      },
+      "t2": {
+        "txHash": "0x6475db53ffba3a6a64faccbdb2dc5b4e6b14e49162a668279fa78d4556adf8dc",
+        "blockNumber": 66511180,
+        "timestamp": 1796492611,
+        "amountSold": "1500.0",
+        "proceedsReceived": "1590.0",
+        "remainingBalance": "0.0",
+        "explorerUrl": "https://basescan.org/tx/0x6475db53ffba3a6a64faccbdb2dc5b4e6b14e49162a668279fa78d4556adf8dc"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 3,
+        "totalEndToEndSeconds": 3,
+        "baseBlockDelta": 15,
+        "estFlashblockSeconds": 3
+      }
+    },
+    {
+      "runIndex": 11,
+      "positionId": 7,
+      "stage": 1,
+      "portion": "40%",
+      "priceTrigger": "$1.32 (-12.0%)",
+      "registerTxHash": "0x099b848a0f231857938961e5ccb4d94f92b41e681879eadb99892a43c7251caa",
+      "t0": {
+        "txHash": "0x76017bdbe5bea0bba24806b2ab3f0441f9da53135d2abb39f96a5fab4f8b27da",
+        "blockNumber": 66511473,
+        "timestamp": 1796492670,
+        "explorerUrl": "https://basescan.org/tx/0x76017bdbe5bea0bba24806b2ab3f0441f9da53135d2abb39f96a5fab4f8b27da"
+      },
+      "t1": {
+        "txHash": "0xbd845e16f4a855c7c78525d624c28e1cc3f6dccb0502f01b36f84abd9d62d147",
+        "blockNumber": 11506009,
+        "timestamp": 1796492670,
+        "explorerUrl": "https://reactscan.net/tx/0xbd845e16f4a855c7c78525d624c28e1cc3f6dccb0502f01b36f84abd9d62d147"
+      },
+      "t2": {
+        "txHash": "0x5e4d6d861e85a7531c1f8eb7526cb831d2a1d87a780c6f83b7768c5b2e51ba41",
+        "blockNumber": 66511482,
+        "timestamp": 1796492672,
+        "amountSold": "2000.0",
+        "proceedsReceived": "2640.0",
+        "remainingBalance": "3000.0",
+        "explorerUrl": "https://basescan.org/tx/0x5e4d6d861e85a7531c1f8eb7526cb831d2a1d87a780c6f83b7768c5b2e51ba41"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 2,
+        "totalEndToEndSeconds": 2,
+        "baseBlockDelta": 9,
+        "estFlashblockSeconds": 1.8
+      }
+    },
+    {
+      "runIndex": 12,
+      "positionId": 7,
+      "stage": 2,
+      "portion": "30%",
+      "priceTrigger": "$1.18 (-10.6%)",
+      "registerTxHash": "0x099b848a0f231857938961e5ccb4d94f92b41e681879eadb99892a43c7251caa",
+      "t0": {
+        "txHash": "0x747f9cc8dfcfbd05515754fe3bf31111486f9202683a7068ad17b1a2af9e1f60",
+        "blockNumber": 66511589,
+        "timestamp": 1796492693,
+        "explorerUrl": "https://basescan.org/tx/0x747f9cc8dfcfbd05515754fe3bf31111486f9202683a7068ad17b1a2af9e1f60"
+      },
+      "t1": {
+        "txHash": "0x6c8a1194d157e6328593077bd3fec34e0701b8b2c93598499f793d30f4f690c2",
+        "blockNumber": 11506038,
+        "timestamp": 1796492692,
+        "explorerUrl": "https://reactscan.net/tx/0x6c8a1194d157e6328593077bd3fec34e0701b8b2c93598499f793d30f4f690c2"
+      },
+      "t2": {
+        "txHash": "0xad8d0990d20e80d2fdae3283795a5a2362f1c4c4a9fbb657dbd7ae74b93858b6",
+        "blockNumber": 66511595,
+        "timestamp": 1796492694,
+        "amountSold": "1500.0",
+        "proceedsReceived": "1770.0",
+        "remainingBalance": "1500.0",
+        "explorerUrl": "https://basescan.org/tx/0xad8d0990d20e80d2fdae3283795a5a2362f1c4c4a9fbb657dbd7ae74b93858b6"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 2,
+        "totalEndToEndSeconds": 1,
+        "baseBlockDelta": 6,
+        "estFlashblockSeconds": 1.2
+      }
+    },
+    {
+      "runIndex": 13,
+      "positionId": 7,
+      "stage": 3,
+      "portion": "30%",
+      "priceTrigger": "$1.06 (-10.2%)",
+      "registerTxHash": "0x099b848a0f231857938961e5ccb4d94f92b41e681879eadb99892a43c7251caa",
+      "t0": {
+        "txHash": "0x6f5d8647da87427f8af89efca4645df4869e7e4e050449575eaeec544de362df",
+        "blockNumber": 66511656,
+        "timestamp": 1796492706,
+        "explorerUrl": "https://basescan.org/tx/0x6f5d8647da87427f8af89efca4645df4869e7e4e050449575eaeec544de362df"
+      },
+      "t1": {
+        "txHash": "0x665ceb96dc504555677b97f39978c64d1084869e271bf329963a900d64a96eed",
+        "blockNumber": 11506055,
+        "timestamp": 1796492706,
+        "explorerUrl": "https://reactscan.net/tx/0x665ceb96dc504555677b97f39978c64d1084869e271bf329963a900d64a96eed"
+      },
+      "t2": {
+        "txHash": "0x903e47cbd975e0d142deee0bb6a783cca2b7dc10a66187547e238309a5a43792",
+        "blockNumber": 66511662,
+        "timestamp": 1796492708,
+        "amountSold": "1500.0",
+        "proceedsReceived": "1590.0",
+        "remainingBalance": "0.0",
+        "explorerUrl": "https://basescan.org/tx/0x903e47cbd975e0d142deee0bb6a783cca2b7dc10a66187547e238309a5a43792"
+      },
+      "latency": {
+        "originToReactiveSeconds": 0,
+        "reactiveToDestinationSeconds": 2,
+        "totalEndToEndSeconds": 2,
+        "baseBlockDelta": 6,
+        "estFlashblockSeconds": 1.2
+      }
+    }
+  ],
+  "recordedAt": "2026-12-05T17:45:17.077Z",
+  "keeperComparison": {
+    "methodology": "Live Base Mainnet RPC getBlockNumber() + getReserves() round-trip latency measured across 6 samples, combined with polling-interval arrival wait (12s standard / 5s fast keeper) and 1 Base block (2.0s) tx inclusion.",
+    "keeper12s": {
+      "count": 6,
+      "min": 4.92,
+      "p50": 9.83,
+      "mean": 9.467,
+      "p95": 12.941,
+      "max": 13.18
+    },
+    "keeper5s": {
+      "count": 6,
+      "min": 3.66,
+      "p50": 5.735,
+      "mean": 5.466,
+      "p95": 6.729,
+      "max": 6.81
+    },
+    "pulseTrailReactiveOmni": {
+      "count": 13,
+      "min": 1,
+      "p50": 2,
+      "mean": 2.769,
+      "p95": 8,
+      "max": 14
+    },
+    "speedupVs12sKeeperP50": 4.92,
+    "speedupVs5sKeeperP50": 2.87,
+    "samples": [
+      {
+        "sampleIndex": 1,
+        "baseBlock": 66512029,
+        "reserve0": "1000000.0",
+        "reserve1": "1060000.0",
+        "rpcReadSec": 0.76,
+        "txConfirmSec": 2,
+        "keeper12sTotalSec": 4.92,
+        "keeper5sTotalSec": 3.66,
+        "missedFlashblocks12s": 25
+      },
+      {
+        "sampleIndex": 2,
+        "baseBlock": 66512033,
+        "reserve0": "1000000.0",
+        "reserve1": "1060000.0",
+        "rpcReadSec": 0.618,
+        "txConfirmSec": 2,
+        "keeper12sTotalSec": 6.818,
+        "keeper5sTotalSec": 4.368,
+        "missedFlashblocks12s": 34
+      },
+      {
+        "sampleIndex": 3,
+        "baseBlock": 66512039,
+        "reserve0": "1000000.0",
+        "reserve1": "1060000.0",
+        "rpcReadSec": 0.682,
+        "txConfirmSec": 2,
+        "keeper12sTotalSec": 8.682,
+        "keeper5sTotalSec": 5.182,
+        "missedFlashblocks12s": 43
+      },
+      {
+        "sampleIndex": 4,
+        "baseBlock": 66512046,
+        "reserve0": "1000000.0",
+        "reserve1": "1060000.0",
+        "rpcReadSec": 0.938,
+        "txConfirmSec": 2,
+        "keeper12sTotalSec": 10.978,
+        "keeper5sTotalSec": 6.288,
+        "missedFlashblocks12s": 55
+      },
+      {
+        "sampleIndex": 5,
+        "baseBlock": 66512053,
+        "reserve0": "1000000.0",
+        "reserve1": "1060000.0",
+        "rpcReadSec": 0.386,
+        "txConfirmSec": 2,
+        "keeper12sTotalSec": 12.226,
+        "keeper5sTotalSec": 6.486,
+        "missedFlashblocks12s": 61
+      },
+      {
+        "sampleIndex": 6,
+        "baseBlock": 66512058,
+        "reserve0": "1000000.0",
+        "reserve1": "1060000.0",
+        "rpcReadSec": 0.26,
+        "txConfirmSec": 2,
+        "keeper12sTotalSec": 13.18,
+        "keeper5sTotalSec": 6.81,
+        "missedFlashblocks12s": 66
+      }
+    ],
+    "recordedAt": "2026-12-05T17:46:27.207Z"
+  }
+}

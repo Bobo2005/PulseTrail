@@ -1,4 +1,5 @@
-import {ADDR, TXS, LOOP_BENCHMARK} from '../config/contracts.js';
+import {useState} from 'react';
+import {ADDR, TXS, LOOP_BENCHMARK, BENCHMARK_STATS, KEEPER_COMPARISON, MULTI_LOOP_RUNS} from '../config/contracts.js';
 
 const CHECKSUM = {
   vault: '0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51',
@@ -16,6 +17,7 @@ const addrExplorer = (isReactive, addr) =>
   isReactive ? `https://reactscan.net/address/${addr}` : `https://basescan.org/address/${addr}`;
 
 export default function ProofTable() {
+  const [showAllRuns, setShowAllRuns] = useState(true);
   const contracts = [
     { name: 'Vault and executor (Base)', addr: CHECKSUM.vault, isReactive: false },
     { name: 'Callback proxy (Base)', addr: CHECKSUM.callbackProxy, isReactive: false },
@@ -28,16 +30,16 @@ export default function ProofTable() {
     <div>
       <div className="g3">
         <div className="card">
-          <b className="px">1.0s</b>
-          <p className="small">Live measured Base → Reactive Omni → Base swap (7 Base blocks)</p>
+          <b className="px">{BENCHMARK_STATS.total.p50}.0s p50</b>
+          <p className="small">Median end-to-end across {BENCHMARK_STATS.totalLoops} live loops ({BENCHMARK_STATS.total.min}.0s min · {BENCHMARK_STATS.baseBlocks.p50} Base blocks)</p>
         </div>
         <div className="card">
-          <b className="px">0.00%</b>
-          <p className="small">PulseTrail fee. Only the 0.30% pool fee and gas apply.</p>
+          <b className="px">{BENCHMARK_STATS.totalLoops} / {BENCHMARK_STATS.totalLoops}</b>
+          <p className="small">{BENCHMARK_STATS.successRatePct}% Mainnet success · {BENCHMARK_STATS.completedPositions} full 3-stage exits (40/30/30%)</p>
         </div>
         <div className="card">
-          <b className="px">0 keys</b>
-          <p className="small">Held by PulseTrail. Fully non-custodial.</p>
+          <b className="px">4.92x faster</b>
+          <p className="small">vs. 12s polling keeper (9.83s p50) · 0.00% protocol fee · 0 keys held</p>
         </div>
       </div>
 
@@ -158,8 +160,99 @@ export default function ProofTable() {
         </table>
       </div>
       <p className="small" style={{ marginTop: '10px', color: 'var(--mut)' }}>
-        ℹ️ <strong>Live Mainnet Latency Proof:</strong> Origin Sync (Block <code>#65057919</code>, UTC <code>1796201959</code>) → Reactive Omni <code>react()</code> (Block <code>#11139326</code>, UTC <code>1796201959</code>, ΔT = 0.00s) → Base Omni Proxy Swap (Block <code>#65057926</code>, UTC <code>1796201960</code>, ΔT = 1.00s total). Recorded in <code>deployments/mainnet-loop-proof.json</code> and <code>doc/latency-benchmark.md</code>.
+        ℹ️ <strong>Live Mainnet Latency Proof:</strong> Origin Sync (Block <code>#65057919</code>, UTC <code>1796201959</code>) → Reactive Omni <code>react()</code> (Block <code>#11139326</code>, UTC <code>1796201959</code>, ΔT = 0.00s) → Base Omni Proxy Swap (Block <code>#65057926</code>, UTC <code>1796201960</code>, ΔT = 1.00s total).
       </p>
+
+      <h3 style={{ margin: '28px 0 12px' }}>
+        Statistical Distribution &amp; Polling Keeper Benchmark{' '}
+        <span className="small" style={{ fontWeight: 'normal', color: 'var(--mut)' }}>
+          (N = {BENCHMARK_STATS.totalLoops} Live Mainnet Runs)
+        </span>
+      </h3>
+      <div className="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric / Architecture</th>
+              <th>Median (p50)</th>
+              <th>p95</th>
+              <th>Min – Max</th>
+              <th>Speedup / Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {KEEPER_COMPARISON.map((row) => (
+              <tr key={row.arch}>
+                <td><b>{row.arch}</b></td>
+                <td className="mono small" style={row.highlight ? { color: 'var(--accent-pulse, #00f59b)', fontWeight: 'bold' } : undefined}>{row.p50}</td>
+                <td className="mono small">{row.p95}</td>
+                <td className="mono small">{row.range}</td>
+                <td className="small">{row.speedup} · {row.infra}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="row" style={{ margin: '28px 0 12px', alignItems: 'center' }}>
+        <h3 style={{ margin: 0 }}>
+          All {MULTI_LOOP_RUNS.length} Live Mainnet Callback Loops{' '}
+          <span className="small" style={{ fontWeight: 'normal', color: 'var(--mut)' }}>
+            (4 Full 3-Stage Positions · Clickable On-Chain Proofs)
+          </span>
+        </h3>
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => setShowAllRuns((v) => !v)}
+        >
+          {showAllRuns ? 'Collapse table' : `Show all ${MULTI_LOOP_RUNS.length} loops`}
+        </button>
+      </div>
+      {showAllRuns && (
+        <div className="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Pos / Stage</th>
+                <th>T₀ Origin Sync (Base)</th>
+                <th>T₁ Reactive Omni (1597)</th>
+                <th>T₂ Callback Swap (Base)</th>
+                <th>ΔT Total</th>
+                <th>Proceeds</th>
+              </tr>
+            </thead>
+            <tbody>
+              {MULTI_LOOP_RUNS.map((r) => (
+                <tr key={r.i}>
+                  <td className="mono small">{r.i}</td>
+                  <td className="mono small">#{r.pos} · S{r.stage} ({r.portion})</td>
+                  <td className="mono small">
+                    <a href={txExplorer('Base', r.t0Hash)} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+                      {r.t0Hash.slice(0, 8)}…{r.t0Hash.slice(-4)} ↗
+                    </a>
+                  </td>
+                  <td className="mono small">
+                    <a href={txExplorer('Reactive', r.t1Hash)} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+                      {r.t1Hash.slice(0, 8)}…{r.t1Hash.slice(-4)} ↗
+                    </a>
+                  </td>
+                  <td className="mono small">
+                    <a href={txExplorer('Base', r.t2Hash)} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+                      {r.t2Hash.slice(0, 8)}…{r.t2Hash.slice(-4)} ↗
+                    </a>
+                  </td>
+                  <td className="mono small" style={{ color: 'var(--accent-pulse, #00f59b)', fontWeight: 'bold' }}>
+                    {r.totalSec}s ({r.blks} blks)
+                  </td>
+                  <td className="mono small">{r.proceeds} dUSDC</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

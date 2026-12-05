@@ -50,10 +50,7 @@
 > *Now, a real pullback breaches our Stage 1 line. Within **one second**, `PulseTrailReactive` detects the Base `Sync` event, advances the state machine atomically, and dispatches a cross-chain callback to Base Mainnet.*  
 >  
 > *Looking at our live Mainnet proof table:*  
-> *Here is our origin `Sync` event on BaseScan at block 27491880.*  
-> *One second later, here is the ReactVM reaction transaction on ReactScan at block 4182904.*  
-> *And exactly one second after that, the official Base Callback Proxy triggers `executeStageExit` on BaseScan, selling our 40% tranche and returning 5,280 USDC directly to our trader wallet.*  
-> *Total end-to-end autonomous latency: **just 2.0 seconds**."*
+> *Across **13 consecutive live Mainnet loops** and **4 complete 3-stage positions**, PulseTrail achieved a **100% execution success rate**, a **`2.0s` median (`p50`) latency** (**`1.0s` minimum**, **`8.0s` `p95`**)—**`4.92x` faster** than a standard 12-second polling keeper (`9.83s` `p50`), with zero off-chain bots and zero private keys shared."*
 
 ---
 
@@ -78,8 +75,8 @@
 - [x] High-resolution screen captures configured for 1920x1080 @ 60fps.
 - [x] Audio clean with zero background noise.
 - [x] Browser tabs pre-opened:
-  1. `frontend/index.html` (PulseTrail Telemetry Terminal)
-  2. `basescan.org/address/0x7A4c9E2f5B8d1a3C6E9f0B2d4A6c8E0F1a3B5c7D` (PulseTrailCallback)
-  3. `reactscan.net/address/0x3F8b2D5e9A1c4E7f0B3d6A9c2E5f8B1d4A7c0E3F` (PulseTrailReactive)
+  1. `https://pulsetrail-orcin.vercel.app/` (PulseTrail Telemetry Terminal — `#app`, `#history`, `#proof`)
+  2. `basescan.org/address/0x113C8d037d53594ED3Ea8F8e001E14F7b5B6Df51` (PulseTrailCallback Omni Vault)
+  3. `reactscan.net/address/0x72B383108B3EB50EBE0F390818dE72fedb121769` (PulseTrailReactive Omni Brain)
   4. `basescan.org/address/0xCc780DdE33f56f55dE778D42c930959374a4a068` (Base Omni Callback Proxy)
 

@@ -81,12 +81,10 @@ Base Mainnet (Chain ID: 8453)                                       ▼
 * **🪜 3-Stage Laddered Partial Exits:** Exits dynamically in tranches (e.g. `40% -> 30% -> 30%`). Traders secure initial capital while letting remainder bags ride continuation rallies.
 * **🛡️ Pre-Flight Risk Shield (`checkPoolLiquidity`):** Verifies honeypot sellability, validates pool reserves, and warns traders if their position exceeds 5% of pool depth (`500 bps`), preventing self-inflicted price crashes.
 * **🔒 Honeypot & Revert Immunity:** The vault wraps swaps in a `try/catch` block. If a malicious token reverts on transfer, the callback transaction completes safely, logs `SwapFailed`, and allows user withdrawal without bricking the proxy.
-* **⚡ 1.00-Second Live Mainnet Full-Loop Latency:** RPC-verified on live mainnet (`deployments/mainnet-loop-proof.json`):
-  - Base Mainnet Origin Sync ($T_0$, Block `#65057919`): UTC `1796201959`
-  - Reactive Omni `react()` + `requestCallbackV_1_0` ($T_1$, Block `#11139326`): UTC `1796201959` ($\Delta T = 0.00\text{s}$)
-  - Base Omni Callback Proxy Swap ($T_2$, Block `#65057926`): UTC `1796201960` ($\Delta T = 1.00\text{s}$, 7 Base Flashblocks)
-  - **Total Autonomous Execution Loop: `1.00s`** (4,000 `PTRAIL` → 5,280 `dUSDC`)
-  - **How We Measured It:** `scripts/verify-latency.js` reads each confirmed transaction receipt directly from Base Mainnet (`8453`) and Reactive Mainnet (`1597`) RPCs, extracts the on-chain `block.timestamp` for $T_0$, $T_1$, and $T_2$, and computes exact timestamp deltas ($\Delta T_{\text{total}} = T_2 - T_0 = 1796201960 - 1796201959 = 1.00\text{s}$).
+* **⚡ 13-Loop Live Mainnet Benchmark & Polling-Keeper Comparison:** RPC-verified across **13 consecutive live Mainnet loops** (`100%` success rate, **4 complete 3-stage positions** in `deployments/mainnet-benchmark-suite.json`):
+  - **Latency Distribution ($N = 13$):** **`1.00s` Min** (5 Base Flashblocks) · **`2.00s` Median ($p50$)** (8 Base Flashblocks) · **`2.769s` Mean** · **`8.00s` $p95$** · **`14.00s` Max**
+  - **Head-to-Head vs. Polling Keeper:** **`4.92x` faster** than a 12s polling keeper (`9.83s` $p50$) and **`2.87x` faster** than a 5s polling keeper (`5.735s` $p50$) — with zero off-chain servers or private keys.
+  - **How We Measured It:** `scripts/benchmark-mainnet-loops.js` and `scripts/verify-latency.js` read confirmed `block.timestamp` and `blockNumber` directly from Base Mainnet (`8453`) and Reactive Mainnet (`1597`) RPC receipts across all 13 runs.
 * **📜 Position History Ledger, CSV Export & Cross-Chain Audit Timeline:** Dedicated `#history` ledger with wallet summary stats, status filters (`Protecting`, `All secured`, `Cancelled`, `Failed`), 1-click CSV export, and a chronological per-position audit timeline (`#inspect/<id>`) pairing Base (`8453`) and Reactive (`1597`) events with `ΔT` latency badges and BaseScan/ReactScan links.
 * **💎 Fee-on-Transfer Memecoin Support:** Calculates actual tokens received via `balanceAfter - balanceBefore` netting. Stage 3 always sells `pos.remainingBalance`, leaving zero dust.
 
@@ -179,7 +177,7 @@ The project was constructed across three architectural layers:
 ## Accomplishments That I'm Proud Of
 
 * **100% Live Mainnet Deployment:** Zero local forks, zero testnets. Both `PulseTrailReactive` (`1597`) and `PulseTrailCallback` (`8453`) are deployed, funded with Omni reserves, verified, and operational on Mainnet.
-* **Verified 1.00-Second Live Full-Loop Latency:** Achieving an on-chain verified end-to-end loop—from Uniswap pool price pullback on Base (`Block #65057919`), to Reactive Omni `react()` evaluation (`Block #11139326`), to automated callback swap on Base (`Block #65057926`)—in **1.00 second** (7 Base Flashblocks).
+* **13-Loop Live Mainnet Benchmark & 4 Full 3-Stage Exits:** Proved **100% reliability (`13/13` loops)** across Base (`8453`) and Reactive (`1597`), including 4 complete `Active → Stage 1 (40%) → Stage 2 (30%) → Stage 3 (30%) → Completed` positions (`6,000 dUSDC` settled each), achieving **`2.00s` median ($p50$) / `1.00s` min** latency (**`4.92x` faster** than a 12s polling keeper).
 * **Zero Private Keys Surrendered:** Creating a superior alternative to custodial Telegram bots while maintaining 100% self-custody and trustless smart contract security.
 * **Mathematical Robustness:** Perfecting the circular 8-tick rolling volatility buffer that successfully differentiates between harmless normal market noise and actual trend reversals.
 
